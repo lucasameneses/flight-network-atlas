@@ -1,39 +1,89 @@
+
+# ============================================================
+# Flight Network Atlas - Git Ignore Rules
+# ============================================================
+
+# ------------------------------------------------------------
+# Node.js / Frontend
+# ------------------------------------------------------------
 node_modules/
 dist/
+.vite/
 coverage/
+*.tsbuildinfo
+
+# ------------------------------------------------------------
+# Testing
+# ------------------------------------------------------------
 playwright-report/
 test-results/
-.vite/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# ------------------------------------------------------------
+# Python
+# ------------------------------------------------------------
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.mypy_cache/
+
+# Python packaging artifacts
+*.egg-info/
+build/
+
+# ------------------------------------------------------------
+# Environment variables and secrets
+# ------------------------------------------------------------
 .env
 .env.*
 !.env.example
-.venv/
-__pycache__/
-.pytest_cache/
-.ruff_cache/
-*.pyc
-*.duckdb
-*.db
-.DS_Store
-.vscode/
-CLAUDE.local.md
-# Raw and derived research datasets (except the manually reviewed website exports):
-data/
-!public/data/
-# Browser-ready exports may be committed after verifying provenance and totals.
 
-# Raw and intermediate datasets
+# ------------------------------------------------------------
+# Research datasets and databases
+# ------------------------------------------------------------
+
+# Original ANAC and IBGE datasets, intermediate results,
+# processed research data, and download manifests.
+# Website exports in public/data/ remain trackable.
 /data/
 
-# Python
-/.venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
+# Local database files
+*.duckdb
+*.duckdb.wal
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
 
-# Node.js
-/node_modules/
-/dist/
-
-# Temporary downloads
+# ------------------------------------------------------------
+# Temporary files and logs
+# ------------------------------------------------------------
 *.part
+*.part.meta
+*.log
+*.tmp
+*.temp
+*.rejected-preview.txt
+
+# ------------------------------------------------------------
+# Editor and operating system
+# ------------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ------------------------------------------------------------
+# Claude Code
+# ------------------------------------------------------------
+
+# Personal instructions should not be committed.
+CLAUDE.local.md
+
+# Project-level CLAUDE.md and .claude/ remain versioned.
