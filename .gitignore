@@ -1,0 +1,39 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.vite/
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+*.duckdb
+*.db
+.DS_Store
+.vscode/
+CLAUDE.local.md
+# Raw and derived research datasets (except the manually reviewed website exports):
+data/
+!public/data/
+# Browser-ready exports may be committed after verifying provenance and totals.
+
+# Raw and intermediate datasets
+/data/
+
+# Python
+/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node.js
+/node_modules/
+/dist/
+
+# Temporary downloads
+*.part
