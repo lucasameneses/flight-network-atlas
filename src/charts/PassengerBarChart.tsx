@@ -4,11 +4,17 @@ import type { TopLevelSpec } from 'vega-lite';
 import { passengersByDestination } from '../lib/metrics';
 import type { Route } from '../types/data';
 
-interface Props { routes: Route[]; selectedAirport: string | null }
+interface Props {
+  routes: Route[];
+  selectedAirport: string | null;
+}
 
 export function PassengerBarChart({ routes, selectedAirport }: Props) {
   const elementRef = useRef<HTMLDivElement>(null);
-  const data = useMemo(() => passengersByDestination(routes, selectedAirport), [routes, selectedAirport]);
+  const data = useMemo(
+    () => passengersByDestination(routes, selectedAirport),
+    [routes, selectedAirport],
+  );
 
   useEffect(() => {
     const element = elementRef.current;
@@ -29,17 +35,28 @@ export function PassengerBarChart({ routes, selectedAirport }: Props) {
           { field: 'passengers', type: 'quantitative', title: 'Passageiros', format: ',.0f' },
         ],
       },
-      config: { background: 'transparent', axis: { labelColor: '#d6e5ee', titleColor: '#d6e5ee' }, view: { stroke: null } },
+      config: {
+        background: 'transparent',
+        axis: { labelColor: '#d6e5ee', titleColor: '#d6e5ee' },
+        view: { stroke: null },
+      },
     };
     void embed(element, spec, {
       actions: false,
       renderer: 'svg',
       formatLocale: { decimal: ',', thousands: '.', grouping: [3], currency: ['R$', ''] },
-    }).then((result) => {
-      if (disposed) result.finalize();
-      else finalize = result.finalize;
-    }).catch((error: unknown) => { console.error('Failed to render Vega chart', error); });
-    return () => { disposed = true; finalize?.(); };
+    })
+      .then((result) => {
+        if (disposed) result.finalize();
+        else finalize = result.finalize;
+      })
+      .catch((error: unknown) => {
+        console.error('Failed to render Vega chart', error);
+      });
+    return () => {
+      disposed = true;
+      finalize?.();
+    };
   }, [data]);
 
   if (!data.length) return <p role="status">Sem rotas para o filtro selecionado.</p>;

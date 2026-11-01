@@ -16,15 +16,21 @@ export function useNetworkExplorer() {
       .then((result) => {
         if (cancelled) return;
         setCatalog(result);
-        setYear(result.manifest.availableYears.includes(2025) ? 2025 : result.manifest.availableYears[0]);
+        setYear(
+          result.manifest.availableYears.includes(2025) ? 2025 : result.manifest.availableYears[0],
+        );
       })
       .catch((cause: unknown) => {
         if (!cancelled) {
-          setError(cause instanceof Error ? cause.message : 'Erro desconhecido ao carregar os dados.');
+          setError(
+            cause instanceof Error ? cause.message : 'Erro desconhecido ao carregar os dados.',
+          );
           setLoading(false);
         }
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -33,15 +39,21 @@ export function useNetworkExplorer() {
     setLoading(true);
     setError(null);
     void loadRoutes(catalog, year)
-      .then((records) => { if (!cancelled) setRoutes(records); })
+      .then((records) => {
+        if (!cancelled) setRoutes(records);
+      })
       .catch((cause: unknown) => {
         if (!cancelled) {
           setRoutes([]);
           setError(cause instanceof Error ? cause.message : 'Erro desconhecido nos dados.');
         }
       })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [catalog, year]);
 
   return { catalog, year, setYear, selectedAirport, setSelectedAirport, routes, loading, error };
