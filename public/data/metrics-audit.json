@@ -1,0 +1,1070 @@
+{
+  "generatedBy": "pipeline/export_routes.py",
+  "generatedAt": "2026-11-21",
+  "sourceFiles": {
+    "statistics": "Dados_Estatisticos.csv",
+    "aerodromes": "AerodromosPublicos.csv"
+  },
+  "definitions": {
+    "scope": "Domestic scheduled (regular) passenger stages, ANAC Dados Estatisticos",
+    "passengers": "Paying + free passengers summed per directional stage-route and year",
+    "departures": "Take-offs summed per directional stage-route and year",
+    "routeRecord": "Directional origin-destination pair present in the filtered source year"
+  },
+  "filters": {
+    "NATUREZA": "DOMÉSTICA",
+    "GRUPO_DE_VOO": "REGULAR"
+  },
+  "reconciliation": [
+    {
+      "year": 2000,
+      "csvPassengers": 27718051,
+      "parquetPassengers": 27718051,
+      "csvRoutes": 24948,
+      "parquetRoutes": 24948,
+      "match": true
+    },
+    {
+      "year": 2001,
+      "csvPassengers": 29835961,
+      "parquetPassengers": 29835961,
+      "csvRoutes": 25390,
+      "parquetRoutes": 25390,
+      "match": true
+    },
+    {
+      "year": 2002,
+      "csvPassengers": 29711526,
+      "parquetPassengers": 29711526,
+      "csvRoutes": 23943,
+      "parquetRoutes": 23943,
+      "match": true
+    },
+    {
+      "year": 2003,
+      "csvPassengers": 27566873,
+      "parquetPassengers": 27566873,
+      "csvRoutes": 20706,
+      "parquetRoutes": 20706,
+      "match": true
+    },
+    {
+      "year": 2004,
+      "csvPassengers": 31258329,
+      "parquetPassengers": 31258329,
+      "csvRoutes": 20823,
+      "parquetRoutes": 20823,
+      "match": true
+    },
+    {
+      "year": 2005,
+      "csvPassengers": 37446635,
+      "parquetPassengers": 37446635,
+      "csvRoutes": 20931,
+      "parquetRoutes": 20931,
+      "match": true
+    },
+    {
+      "year": 2006,
+      "csvPassengers": 40364007,
+      "parquetPassengers": 40364007,
+      "csvRoutes": 20924,
+      "parquetRoutes": 20924,
+      "match": true
+    },
+    {
+      "year": 2007,
+      "csvPassengers": 42410815,
+      "parquetPassengers": 42410815,
+      "csvRoutes": 22339,
+      "parquetRoutes": 22339,
+      "match": true
+    },
+    {
+      "year": 2008,
+      "csvPassengers": 48930501,
+      "parquetPassengers": 48930501,
+      "csvRoutes": 21402,
+      "parquetRoutes": 21402,
+      "match": true
+    },
+    {
+      "year": 2009,
+      "csvPassengers": 56883066,
+      "parquetPassengers": 56883066,
+      "csvRoutes": 21350,
+      "parquetRoutes": 21350,
+      "match": true
+    },
+    {
+      "year": 2010,
+      "csvPassengers": 69028416,
+      "parquetPassengers": 69028416,
+      "csvRoutes": 23646,
+      "parquetRoutes": 23646,
+      "match": true
+    },
+    {
+      "year": 2011,
+      "csvPassengers": 82098449,
+      "parquetPassengers": 82098449,
+      "csvRoutes": 27644,
+      "parquetRoutes": 27644,
+      "match": true
+    },
+    {
+      "year": 2012,
+      "csvPassengers": 88802849,
+      "parquetPassengers": 88802849,
+      "csvRoutes": 26633,
+      "parquetRoutes": 26633,
+      "match": true
+    },
+    {
+      "year": 2013,
+      "csvPassengers": 89433040,
+      "parquetPassengers": 89433040,
+      "csvRoutes": 24121,
+      "parquetRoutes": 24121,
+      "match": true
+    },
+    {
+      "year": 2014,
+      "csvPassengers": 94256530,
+      "parquetPassengers": 94256530,
+      "csvRoutes": 20847,
+      "parquetRoutes": 20847,
+      "match": true
+    },
+    {
+      "year": 2015,
+      "csvPassengers": 94873627,
+      "parquetPassengers": 94873627,
+      "csvRoutes": 21433,
+      "parquetRoutes": 21433,
+      "match": true
+    },
+    {
+      "year": 2016,
+      "csvPassengers": 86901491,
+      "parquetPassengers": 86901491,
+      "csvRoutes": 17341,
+      "parquetRoutes": 17341,
+      "match": true
+    },
+    {
+      "year": 2017,
+      "csvPassengers": 88421752,
+      "parquetPassengers": 88421752,
+      "csvRoutes": 17119,
+      "parquetRoutes": 17119,
+      "match": true
+    },
+    {
+      "year": 2018,
+      "csvPassengers": 93092615,
+      "parquetPassengers": 93092615,
+      "csvRoutes": 17859,
+      "parquetRoutes": 17859,
+      "match": true
+    },
+    {
+      "year": 2019,
+      "csvPassengers": 93823489,
+      "parquetPassengers": 93823489,
+      "csvRoutes": 16277,
+      "parquetRoutes": 16277,
+      "match": true
+    },
+    {
+      "year": 2020,
+      "csvPassengers": 43526311,
+      "parquetPassengers": 43526311,
+      "csvRoutes": 11155,
+      "parquetRoutes": 11155,
+      "match": true
+    },
+    {
+      "year": 2021,
+      "csvPassengers": 62243326,
+      "parquetPassengers": 62243326,
+      "csvRoutes": 13320,
+      "parquetRoutes": 13320,
+      "match": true
+    },
+    {
+      "year": 2022,
+      "csvPassengers": 82032866,
+      "parquetPassengers": 82032866,
+      "csvRoutes": 15901,
+      "parquetRoutes": 15901,
+      "match": true
+    },
+    {
+      "year": 2023,
+      "csvPassengers": 90984358,
+      "parquetPassengers": 90984358,
+      "csvRoutes": 16104,
+      "parquetRoutes": 16104,
+      "match": true
+    },
+    {
+      "year": 2024,
+      "csvPassengers": 91845657,
+      "parquetPassengers": 91845657,
+      "csvRoutes": 15420,
+      "parquetRoutes": 15420,
+      "match": true
+    },
+    {
+      "year": 2025,
+      "csvPassengers": 100873619,
+      "parquetPassengers": 100873619,
+      "csvRoutes": 14997,
+      "parquetRoutes": 14997,
+      "match": true
+    },
+    {
+      "year": 2026,
+      "csvPassengers": 77398298,
+      "parquetPassengers": 77398298,
+      "csvRoutes": 11272,
+      "parquetRoutes": 11272,
+      "match": true
+    }
+  ],
+  "registerAudit": {
+    "rows": 496,
+    "skippedBadIcao": 0,
+    "skippedBadCoords": 0,
+    "skippedNoState": 1
+  },
+  "unregisteredEndpoints": {
+    "count": 74,
+    "shareOfPassengers": 0.0125,
+    "note": "Routes keep their records; only endpoints located in the public register render on the map. Decide with the team how to geolocate the remainder.",
+    "endpoints": [
+      {
+        "icao": "SBNT",
+        "records": 9673,
+        "passengers": 18773624,
+        "departures": 215673
+      },
+      {
+        "icao": "SBQV",
+        "records": 2775,
+        "passengers": 2280383,
+        "departures": 57377
+      },
+      {
+        "icao": "SBCM",
+        "records": 848,
+        "passengers": 480516,
+        "departures": 16156
+      },
+      {
+        "icao": "SBMH",
+        "records": 519,
+        "passengers": 290349,
+        "departures": 10196
+      },
+      {
+        "icao": "SBPM",
+        "records": 360,
+        "passengers": 249666,
+        "departures": 5413
+      },
+      {
+        "icao": "SBCO",
+        "records": 32,
+        "passengers": 117878,
+        "departures": 686
+      },
+      {
+        "icao": "SBBT",
+        "records": 40,
+        "passengers": 41912,
+        "departures": 1238
+      },
+      {
+        "icao": "SNMU",
+        "records": 465,
+        "passengers": 29368,
+        "departures": 2742
+      },
+      {
+        "icao": "SNQY",
+        "records": 92,
+        "passengers": 28469,
+        "departures": 1251
+      },
+      {
+        "icao": "SNCL",
+        "records": 140,
+        "passengers": 26018,
+        "departures": 4308
+      },
+      {
+        "icao": "SBLP",
+        "records": 582,
+        "passengers": 24707,
+        "departures": 4705
+      },
+      {
+        "icao": "SWRP",
+        "records": 500,
+        "passengers": 21280,
+        "departures": 3815
+      },
+      {
+        "icao": "SNDM",
+        "records": 278,
+        "passengers": 18331,
+        "departures": 1916
+      },
+      {
+        "icao": "SBRG",
+        "records": 148,
+        "passengers": 17981,
+        "departures": 1739
+      },
+      {
+        "icao": "SJNP",
+        "records": 347,
+        "passengers": 14157,
+        "departures": 1792
+      },
+      {
+        "icao": "SSOU",
+        "records": 243,
+        "passengers": 11797,
+        "departures": 2365
+      },
+      {
+        "icao": "SWJH",
+        "records": 240,
+        "passengers": 11019,
+        "departures": 3597
+      },
+      {
+        "icao": "SNNG",
+        "records": 259,
+        "passengers": 10710,
+        "departures": 2414
+      },
+      {
+        "icao": "SSNM",
+        "records": 238,
+        "passengers": 10060,
+        "departures": 1422
+      },
+      {
+        "icao": "SSDO",
+        "records": 40,
+        "passengers": 8374,
+        "departures": 472
+      },
+      {
+        "icao": "SWNA",
+        "records": 160,
+        "passengers": 7749,
+        "departures": 1077
+      },
+      {
+        "icao": "SBMN",
+        "records": 302,
+        "passengers": 7350,
+        "departures": 153
+      },
+      {
+        "icao": "SWJP",
+        "records": 344,
+        "passengers": 5957,
+        "departures": 326
+      },
+      {
+        "icao": "SJHG",
+        "records": 511,
+        "passengers": 5855,
+        "departures": 2271
+      },
+      {
+        "icao": "SWJU",
+        "records": 297,
+        "passengers": 5497,
+        "departures": 1573
+      },
+      {
+        "icao": "SWTU",
+        "records": 177,
+        "passengers": 3920,
+        "departures": 1114
+      },
+      {
+        "icao": "SWMP",
+        "records": 159,
+        "passengers": 3589,
+        "departures": 1769
+      },
+      {
+        "icao": "SNAT",
+        "records": 50,
+        "passengers": 3260,
+        "departures": 301
+      },
+      {
+        "icao": "SD12",
+        "records": 468,
+        "passengers": 3122,
+        "departures": 2389
+      },
+      {
+        "icao": "SSUW",
+        "records": 24,
+        "passengers": 2814,
+        "departures": 578
+      },
+      {
+        "icao": "SNMD",
+        "records": 38,
+        "passengers": 2599,
+        "departures": 373
+      },
+      {
+        "icao": "SSBZ",
+        "records": 61,
+        "passengers": 2543,
+        "departures": 153
+      },
+      {
+        "icao": "SIRI",
+        "records": 121,
+        "passengers": 2334,
+        "departures": 533
+      },
+      {
+        "icao": "SWFJ",
+        "records": 14,
+        "passengers": 2314,
+        "departures": 168
+      },
+      {
+        "icao": "SDLO",
+        "records": 117,
+        "passengers": 2265,
+        "departures": 428
+      },
+      {
+        "icao": "SNDB",
+        "records": 52,
+        "passengers": 1857,
+        "departures": 824
+      },
+      {
+        "icao": "1AON",
+        "records": 40,
+        "passengers": 1821,
+        "departures": 442
+      },
+      {
+        "icao": "SJKB",
+        "records": 64,
+        "passengers": 1727,
+        "departures": 206
+      },
+      {
+        "icao": "SDRS",
+        "records": 32,
+        "passengers": 1703,
+        "departures": 324
+      },
+      {
+        "icao": "SWPJ",
+        "records": 4,
+        "passengers": 1095,
+        "departures": 49
+      },
+      {
+        "icao": "SBUY",
+        "records": 11,
+        "passengers": 900,
+        "departures": 19
+      },
+      {
+        "icao": "SBCV",
+        "records": 112,
+        "passengers": 890,
+        "departures": 137
+      },
+      {
+        "icao": "SNRJ",
+        "records": 121,
+        "passengers": 564,
+        "departures": 644
+      },
+      {
+        "icao": "SWBZ",
+        "records": 114,
+        "passengers": 537,
+        "departures": 410
+      },
+      {
+        "icao": "SNRB",
+        "records": 5,
+        "passengers": 457,
+        "departures": 51
+      },
+      {
+        "icao": "SIKC",
+        "records": 88,
+        "passengers": 396,
+        "departures": 254
+      },
+      {
+        "icao": "SWKK",
+        "records": 16,
+        "passengers": 351,
+        "departures": 142
+      },
+      {
+        "icao": "SBMM",
+        "records": 35,
+        "passengers": 283,
+        "departures": 31
+      },
+      {
+        "icao": "SSCC",
+        "records": 17,
+        "passengers": 281,
+        "departures": 40
+      },
+      {
+        "icao": "SWCP",
+        "records": 28,
+        "passengers": 273,
+        "departures": 210
+      },
+      {
+        "icao": "SWCI",
+        "records": 12,
+        "passengers": 166,
+        "departures": 20
+      },
+      {
+        "icao": "SNOB",
+        "records": 12,
+        "passengers": 123,
+        "departures": 78
+      },
+      {
+        "icao": "SBBQ",
+        "records": 10,
+        "passengers": 110,
+        "departures": 10
+      },
+      {
+        "icao": "SNSW",
+        "records": 12,
+        "passengers": 108,
+        "departures": 40
+      },
+      {
+        "icao": "SWVR",
+        "records": 12,
+        "passengers": 78,
+        "departures": 28
+      },
+      {
+        "icao": "SSPK",
+        "records": 2,
+        "passengers": 61,
+        "departures": 2
+      },
+      {
+        "icao": "SBJC",
+        "records": 12,
+        "passengers": 60,
+        "departures": 32
+      },
+      {
+        "icao": "SNVR",
+        "records": 37,
+        "passengers": 48,
+        "departures": 56
+      },
+      {
+        "icao": "6ASO",
+        "records": 18,
+        "passengers": 32,
+        "departures": 19
+      },
+      {
+        "icao": "SWPH",
+        "records": 7,
+        "passengers": 28,
+        "departures": 6
+      },
+      {
+        "icao": "SISO",
+        "records": 4,
+        "passengers": 27,
+        "departures": 28
+      },
+      {
+        "icao": "SWPQ",
+        "records": 8,
+        "passengers": 10,
+        "departures": 4
+      },
+      {
+        "icao": "SWLF",
+        "records": 2,
+        "passengers": 8,
+        "departures": 2
+      },
+      {
+        "icao": "SNVV",
+        "records": 1,
+        "passengers": 7,
+        "departures": 1
+      },
+      {
+        "icao": "SBPN",
+        "records": 7,
+        "passengers": 0,
+        "departures": 10
+      },
+      {
+        "icao": "SNDR",
+        "records": 4,
+        "passengers": 0,
+        "departures": 2
+      },
+      {
+        "icao": "SBAN",
+        "records": 8,
+        "passengers": 0,
+        "departures": 8
+      },
+      {
+        "icao": "SSOK",
+        "records": 1,
+        "passengers": 0,
+        "departures": 1
+      },
+      {
+        "icao": "SIFC",
+        "records": 3,
+        "passengers": 0,
+        "departures": 3
+      },
+      {
+        "icao": "SWLV",
+        "records": 4,
+        "passengers": 0,
+        "departures": 4
+      },
+      {
+        "icao": "SJQV",
+        "records": 2,
+        "passengers": 0,
+        "departures": 2
+      },
+      {
+        "icao": "SIUA",
+        "records": 5,
+        "passengers": 0,
+        "departures": 6
+      },
+      {
+        "icao": "SIXE",
+        "records": 7,
+        "passengers": 0,
+        "departures": 11
+      },
+      {
+        "icao": "SSQO",
+        "records": 1,
+        "passengers": 0,
+        "departures": 1
+      }
+    ]
+  },
+  "monthsPerYear": {
+    "2000": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2001": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2002": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2003": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2004": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2005": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2006": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2007": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2008": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2009": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2010": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2011": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2012": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2013": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2014": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2015": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2016": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2017": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2018": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2019": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2020": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2021": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2022": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2023": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2024": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2025": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "2026": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  }
+}

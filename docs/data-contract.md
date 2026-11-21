@@ -10,12 +10,17 @@ All technical keys are English; user-facing labels are pt-BR. CSV sources remain
 public/data/
   manifest.json
   airports.json
+  metrics-audit.json
   routes/
     2000.json
     ...
     2025.json
     2026.json  # explicitly partial if supplied
 ```
+
+`metrics-audit.json` records definitions, filters, per-year CSV↔parquet reconciliation results,
+month coverage and the endpoint list missing from the public aerodrome register. The exporter
+(`pipeline/export_routes.py`) only grants `status: verified` after that reconciliation passes.
 
 ### `manifest.json`
 
