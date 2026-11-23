@@ -28,4 +28,3 @@ export const manifestSchema = z.object({
 export type Airport = z.infer<typeof airportSchema>;
 export type Route = z.infer<typeof routeSchema>;
 export type Manifest = z.infer<typeof manifestSchema>;
-export type Catalog = { manifest: Manifest; airports: Airport[]; mode: 'official' | 'demo' };

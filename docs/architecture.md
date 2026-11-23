@@ -25,9 +25,10 @@ GitHub Pages / Vite built static assets
 - **Readymade aggregates:** do not load source-size raw CSVs into a browser. Avoid client-side high-cardinality joins.
 - **Chunked exports:** `routes/{year}.json` limits per-year requests; preload neighboring years later if animations need it and memory permits.
 - **Single source of truth:** global filter state in `src/state`. A view dispatches a selection; other views rerender from that same selection. Avoid D3→Vega imperative event cycles.
-- **Data boundary:** `src/data/loadData.ts` validates runtime data via Zod. A corrupted export blocks display rather than silently producing misleading charts.
-- **Dev-only fixture:** local dev may display synthetic routes with a permanent warning; production shows an explicit empty state until verified official exports exist. Do not bundle or enable fake production fallback.
-- **Geospatial input:** the present scaffold demonstrates projected points and edges, **not IBGE state boundaries**. Add simplified topology from official IBGE and topojson-client in the map milestone.
+- **Data boundary:** `src/data/loadDashboard.ts` validates every dashboard export, the airport register and the IBGE topology via Zod before rendering. A missing or corrupted file shows an error state; there is no synthetic fallback.
+- **Geospatial input:** IBGE state boundaries (TopoJSON, 27 states) are downloaded by `pipeline/download_all_data.py --only ibge`, checked and copied by `pipeline/export_dashboard.py`, and drawn by `src/map/RouteMap.tsx` with a projection fitted to them.
+- **Charts:** `src/charts/specs.ts` builds Vega-Lite specs once per dataset; year and airport reach every view as Vega signals through `src/charts/VegaChart.tsx`, which loads Vega on demand. Chart data comes from pure functions in `src/charts/chartData.ts`.
+- **Accessibility:** yellow marks only the answer and differs from the greys in lightness; every color-coded view has a text legend, Fortaleza is dashed in P3, and each question has a data table (`src/charts/tables.ts`).
 
 ## Performance constraints
 - Simplify IBGE polygons ahead of time; avoid excess feature detail.
@@ -36,5 +37,7 @@ GitHub Pages / Vite built static assets
 - Use robust empty/loading/error states; avoid presenting missing values as zero.
 - Test mobile layout, color contrast, keyboard selection and reduced-motion preferences.
 
-## Known initial limitations
-The scaffold contains one D3 route-network chart and one Vega-Lite bar chart for validating shared filter plumbing. It does **not** implement the full five visualization types, ingest ANAC source files, load IBGE boundaries, expose narrative mode, or include authoritative statistical conclusions.
+## Known limitations
+- Delays (VRA) are not part of the views; only 2025 is downloaded.
+- The base counts flight legs, not itineraries: a stage landing in São Paulo is not a connection there.
+- Story (scroll) mode from the proposal is not implemented; each question shows its answer as a headline figure instead.
