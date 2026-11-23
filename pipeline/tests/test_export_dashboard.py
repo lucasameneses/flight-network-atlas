@@ -203,3 +203,32 @@ def test_load_factor_above_capacity_is_nulled_and_reported(tmp_path: Path) -> No
     index = json.loads((out_dir / "dashboard" / "index.json").read_text(encoding="utf-8"))
     issues = index["sourceIssues"]["loadFactorAboveCapacity"]
     assert [(i["year"], i["a"], i["b"]) for i in issues] == [(2025, "SBFZ", "SBGR")]
+
+
+def test_geography_is_copied_and_checked(tmp_path: Path) -> None:
+    write_sources(tmp_path)
+    ibge = tmp_path / "ibge"
+    ibge.mkdir()
+    states = [
+        {"type": "Polygon", "arcs": [[0]], "properties": {"codarea": str(i)}} for i in range(27)
+    ]
+    topology = {
+        "type": "Topology",
+        "objects": {"BRUF": {"type": "GeometryCollection", "geometries": states}},
+        "arcs": [[[0, 0], [1, 1]]],
+    }
+    (ibge / "brazil-states.topojson").write_text(json.dumps(topology), encoding="utf-8")
+    out_dir = tmp_path / "public" / "data"
+    build_dashboard(tmp_path, out_dir)
+    index = json.loads((out_dir / "dashboard" / "index.json").read_text(encoding="utf-8"))
+    assert index["geography"] == {
+        "path": "geography/brazil-states.topojson",
+        "object": "BRUF",
+        "features": 27,
+    }
+    assert (out_dir / "geography" / "brazil-states.topojson").exists()
+
+    topology["objects"]["BRUF"]["geometries"] = states[:5]
+    (ibge / "brazil-states.topojson").write_text(json.dumps(topology), encoding="utf-8")
+    with pytest.raises(SystemExit, match="27"):
+        build_dashboard(tmp_path, out_dir)

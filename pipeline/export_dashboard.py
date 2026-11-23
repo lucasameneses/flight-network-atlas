@@ -309,6 +309,26 @@ def write_routes_csv(out_dir: Path, routes_dir: Path) -> dict[str, Any] | None:
     }
 
 
+def copy_geography(data_dir: Path, out_dir: Path) -> dict[str, Any] | None:
+    """Copy the IBGE state boundaries (TopoJSON) next to the dashboard after a shape check."""
+    source = data_dir / "ibge" / "brazil-states.topojson"
+    if not source.exists():
+        return None
+    topology = json.loads(source.read_text(encoding="utf-8"))
+    objects = topology.get("objects", {}) if topology.get("type") == "Topology" else {}
+    if len(objects) != 1:
+        raise SystemExit(f"Unexpected IBGE TopoJSON in {source}: expected one object.")
+    ((name, layer),) = objects.items()
+    features = len(layer.get("geometries", []))
+    if features != 27:
+        raise SystemExit(f"IBGE TopoJSON has {features} states; expected 27.")
+    target_dir = out_dir / "geography"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    target = target_dir / "brazil-states.topojson"
+    target.write_text(json.dumps(topology, separators=(",", ":")), encoding="utf-8")
+    return {"path": "geography/brazil-states.topojson", "object": name, "features": features}
+
+
 def build_dashboard(
     data_dir: Path,
     out_dir: Path,
@@ -355,6 +375,7 @@ def build_dashboard(
     dashboard_dir.mkdir(parents=True, exist_ok=True)
     entries = [write_dataset(dashboard_dir, name, rows) for name, rows in datasets.items()]
     routes_entry = write_routes_csv(dashboard_dir, out_dir / "routes")
+    geography = copy_geography(data_dir, out_dir)
     if routes_entry:
         entries.append(routes_entry)
 
@@ -379,6 +400,7 @@ def build_dashboard(
         "routesCheck": routes_check,
         "sourceIssues": {"loadFactorAboveCapacity": load_factor_issues},
         "datasets": entries,
+        "geography": geography,
     }
     (dashboard_dir / "index.json").write_text(
         json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

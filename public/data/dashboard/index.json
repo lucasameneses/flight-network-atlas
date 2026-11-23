@@ -370,5 +370,10 @@
       ],
       "csvBytes": 971588
     }
-  ]
+  ],
+  "geography": {
+    "path": "geography/brazil-states.topojson",
+    "object": "BRUF",
+    "features": 27
+  }
 }
