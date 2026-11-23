@@ -1,92 +1,176 @@
-import { useNetworkExplorer } from './state/useNetworkExplorer';
-import { FlightRouteMap } from './map/FlightRouteMap';
-import { PassengerBarChart } from './charts/PassengerBarChart';
-import { Timeline } from './components/Timeline';
-import { routeTotalPassengers } from './lib/metrics';
+import { useMemo, useState } from 'react';
+import { ChartSlot, QuestionSection } from './components/QuestionSection';
+import { DirectionSign, LocationSign } from './components/Signs';
+import { computeHeadlines } from './lib/headlines';
+import {
+  formatMultiplier,
+  formatPercent,
+  formatSigned,
+  monthInitial,
+  windowLabel,
+} from './lib/format';
+import { useDashboard } from './state/useDashboard';
+import type { Dashboard } from './types/dashboard';
 
-const formatNumber = (value: number) => new Intl.NumberFormat('pt-BR').format(value);
+const AIRPORT_OPTIONS = [
+  { icao: 'ALL', label: 'Todos' },
+  { icao: 'SBRF', label: 'Recife' },
+  { icao: 'SBFZ', label: 'Fortaleza' },
+  { icao: 'SBSV', label: 'Salvador' },
+  { icao: 'SBSG', label: 'Natal' },
+  { icao: 'SBMO', label: 'Maceió' },
+];
 
 export default function App() {
-  const { catalog, routes, year, setYear, selectedAirport, setSelectedAirport, loading, error } =
-    useNetworkExplorer();
+  const state = useDashboard();
   return (
-    <main className="page">
-      <header className="masthead">
-        <span className="eyebrow">FLIGHT NETWORK ATLAS · PESQUISA EM VISUALIZAÇÃO DE DADOS</span>
-        <h1>Todo voo passa por São Paulo?</h1>
-        <p>A transformação da malha aérea brasileira vista do Nordeste.</p>
+    <div className="page">
+      <header className="hero">
+        <div className="hero-text">
+          <LocationSign>Flight Network Atlas</LocationSign>
+          <h1>Para onde voa o Nordeste?</h1>
+          <p className="caption">ANAC · voos domésticos · 2000–2026</p>
+          <nav className="hero-nav" aria-label="Seções">
+            <DirectionSign href="#perguntas">↓ Perguntas</DirectionSign>
+            <DirectionSign href="#dados">Baixar os dados →</DirectionSign>
+          </nav>
+        </div>
+        <ChartSlot label="Mapa de 2025" />
       </header>
-      {catalog?.mode === 'demo' && (
-        <div className="demo-banner" role="status">
-          <strong>DEMONSTRAÇÃO:</strong> aeroportos ilustrativos e números fictícios. Não são
-          estatísticas da ANAC.
-        </div>
+      {state.status === 'loading' && <p className="status">Carregando dados da ANAC…</p>}
+      {state.status === 'error' && (
+        <p className="status status-error" role="alert">
+          <b>Dados indisponíveis.</b> {state.message}
+        </p>
       )}
-      {error && (
-        <div role="alert" className="error">
-          <strong>Dados indisponíveis.</strong> {error} Consulte a documentação para exportar dados
-          oficiais validados.
-        </div>
-      )}
-      {!catalog ? (
-        <section className="panel">
-          <p>{loading ? 'Carregando dados…' : 'Nenhum conjunto de dados disponível.'}</p>
-        </section>
-      ) : (
-        <>
-          <section className="filters" aria-label="Filtros coordenados">
-            <Timeline years={catalog.manifest.availableYears} year={year} onChange={setYear} />
-            <label htmlFor="airport">Aeroporto</label>
+      {state.status === 'ready' && <Explorer dashboard={state.dashboard} />}
+    </div>
+  );
+}
+
+function Explorer({ dashboard }: { dashboard: Dashboard }) {
+  const headlines = useMemo(() => computeHeadlines(dashboard), [dashboard]);
+  const [year, setYear] = useState(headlines.completeYear);
+  const [airport, setAirport] = useState('ALL');
+  const years = dashboard.national.map((row) => row.year);
+  const southeast = headlines.southeastShare(year);
+  const window = windowLabel(headlines.windowMonths);
+
+  return (
+    <main>
+      <section id="perguntas" className="questions" aria-label="Perguntas">
+        <div className="controls" role="group" aria-label="Filtros">
+          <label htmlFor="year">
+            Ano
+            <input
+              id="year"
+              type="range"
+              min={Math.min(...years)}
+              max={Math.max(...years)}
+              step={1}
+              value={year}
+              onChange={(event) => setYear(Number(event.target.value))}
+            />
+            <output htmlFor="year">{year}</output>
+          </label>
+          <label htmlFor="airport">
+            Aeroporto
             <select
               id="airport"
-              value={selectedAirport ?? ''}
-              onChange={(event) => setSelectedAirport(event.target.value || null)}
+              value={airport}
+              onChange={(event) => setAirport(event.target.value)}
             >
-              <option value="">Todos os aeroportos</option>
-              {catalog.airports.map((airport) => (
-                <option key={airport.icao} value={airport.icao}>
-                  {airport.name} ({airport.icao})
+              {AIRPORT_OPTIONS.map((option) => (
+                <option key={option.icao} value={option.icao}>
+                  {option.label}
                 </option>
               ))}
             </select>
-          </section>
-          <div className="summary" aria-live="polite">
-            <span>
-              <strong>{formatNumber(routes.length)}</strong> registros de rotas direcionais no ano
-            </span>
-            <span>
-              <strong>{formatNumber(routeTotalPassengers(routes))}</strong> passageiros (etapas
-              registradas)
-            </span>
-            <span>{loading ? 'Atualizando…' : `Ano selecionado: ${year}`}</span>
+          </label>
+          {year === headlines.latestYear && <span className="controls-note">{window}</span>}
+        </div>
+
+        <QuestionSection
+          id="p1"
+          kicker="P1 · linha"
+          question="Mais rotas ou aviões mais cheios?"
+          figure={formatMultiplier(headlines.passengerGrowth)}
+          figureCaption={`passageiros · rotas semanais ${Math.round(headlines.weeklyRoutesIndex)}`}
+        >
+          <ChartSlot label="Linha índice 2000 = 100" />
+        </QuestionSection>
+
+        <QuestionSection
+          id="p2"
+          kicker="P2 · mapa · especial"
+          question="Para onde vai quem embarca no Nordeste?"
+          figure={southeast === null ? '—' : formatPercent(southeast)}
+          figureCaption={`desce no Sudeste · ${year}`}
+        >
+          <div className="two-up">
+            <ChartSlot label="Mapa com rede" />
+            <ChartSlot label="Barras 100% por destino" />
           </div>
-          <div className="dashboard">
-            <section className="panel map-panel">
-              <h2>Rede aérea · {year}</h2>
-              <p>Selecione um aeroporto no mapa ou no filtro para explorar suas conexões.</p>
-              <FlightRouteMap
-                airports={catalog.airports}
-                routes={routes}
-                selectedAirport={selectedAirport}
-                onSelectAirport={setSelectedAirport}
-              />
-            </section>
-            <section className="panel chart-panel">
-              <h2>Passageiros por destino</h2>
-              <p>
-                {selectedAirport
-                  ? `Origem selecionada: ${selectedAirport}`
-                  : 'Origens: todos os aeroportos'}
-              </p>
-              <PassengerBarChart routes={routes} selectedAirport={selectedAirport} />
-            </section>
+        </QuestionSection>
+
+        <QuestionSection
+          id="p3"
+          kicker="P3 · linha + divergentes"
+          question="Quem virou a porta de entrada?"
+          figure={headlines.gatewayAirport === 'SBRF' ? 'Recife' : headlines.gatewayAirport}
+          figureCaption={
+            headlines.fortalezaChange === null
+              ? 'embarques nas capitais'
+              : `Fortaleza ${formatSigned(headlines.fortalezaChange)} desde 2019`
+          }
+        >
+          <div className="two-up">
+            <ChartSlot label="Embarques por capital" />
+            <ChartSlot label="Variação por aeroporto" />
           </div>
-          <footer>
-            Fonte prevista: ANAC · Dados de demonstração nunca representam resultados oficiais. ·{' '}
-            {catalog.manifest.coverageNote}
-          </footer>
-        </>
-      )}
+        </QuestionSection>
+
+        <QuestionSection
+          id="p4"
+          kicker="P4 · barras"
+          question="Quantas companhias decidem a malha?"
+          figure="3"
+          figureCaption={`fazem ${formatPercent(headlines.top3Share, 1)}`}
+        >
+          <ChartSlot label="Parcela das 3 maiores" />
+        </QuestionSection>
+
+        <QuestionSection
+          id="p5"
+          kicker="P5 · calendário · especial"
+          question="Quando o Nordeste voa?"
+          figure={headlines.peakMonths.map(monthInitial).join(' · ')}
+          figureCaption="picos todo ano"
+        >
+          <ChartSlot label="Calendário mês × ano" />
+        </QuestionSection>
+
+        <QuestionSection
+          id="p6"
+          kicker="P1 · P2 · scatter"
+          question="As rotas do Nordeste são longas e cheias?"
+          figure="—"
+          figureCaption="ocupação × distância"
+        >
+          <ChartSlot label="Scatter de rotas" />
+        </QuestionSection>
+      </section>
+
+      <section id="dados" className="downloads" aria-label="Baixar os dados">
+        <LocationSign>Baixar os dados</LocationSign>
+        <ChartSlot label="Tabela de downloads" />
+      </section>
+
+      <footer className="footnote">
+        Fonte: ANAC, Dados Estatísticos do Transporte Aéreo (voos domésticos regulares, 2000 a{' '}
+        {headlines.latestYear}; {headlines.latestYear} só {window}), Aeródromos Públicos e IBGE.
+        Passageiros pagos + grátis por etapa de voo.
+      </footer>
     </main>
   );
 }
