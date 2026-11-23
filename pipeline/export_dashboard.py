@@ -222,8 +222,8 @@ def map_routes(con: duckdb.DuckDBPyConnection, registered: set[str]) -> list[dic
         from pairs
         where a in (select icao from registered) and b in (select icao from registered)
               and ask > 0 and departures > 0
-        qualify row_number() over (partition by year order by passengers desc) <= {MAP_ROUTES_PER_YEAR}
-        order by year, passengers desc
+        qualify row_number() over (partition by year order by passengers desc, a, b) <= {MAP_ROUTES_PER_YEAR}
+        order by year, passengers desc, a, b
         """,
     )
 
