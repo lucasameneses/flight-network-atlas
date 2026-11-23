@@ -12,7 +12,7 @@ const COLORS = {
   sign: '#151515',
   amber: '#ffc800',
   paper: '#f2f2f2',
-  g2: '#5e5e5e',
+  g2: '#6b6b6b',
   g3: '#9a9a9a',
   land: '#262626',
 };

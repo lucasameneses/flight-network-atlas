@@ -7,7 +7,7 @@ export const THEME = {
   amber: '#ffc800',
   paper: '#f2f2f2',
   g1: '#2e2e2e',
-  g2: '#5e5e5e',
+  g2: '#6b6b6b',
   g3: '#9a9a9a',
 };
 const FONT = "Barlow, 'Helvetica Neue', Arial, sans-serif";
@@ -88,7 +88,7 @@ export function growthSpec(
   const answer = { condition: { test: 'datum.answer == 1', value: THEME.amber }, value: THEME.g3 };
   return {
     ...base(values, year, 300),
-    padding: { left: 6, top: 6, bottom: 6, right: 150 },
+    padding: { left: 6, top: 6, bottom: 6, right: 12 },
     layer: [
       {
         mark: { type: 'rule', strokeDash: [6, 6] },
@@ -183,7 +183,7 @@ export function hubSpec(values: object[], year: number, first: number, last: num
   };
   return {
     ...base(values, year, 300),
-    padding: { left: 6, top: 6, bottom: 6, right: 110 },
+    padding: { left: 6, top: 6, bottom: 6, right: 12 },
     layer: [
       yearRule("datum.year == year && datum.airport == 'SBRF'"),
       {
@@ -193,6 +193,11 @@ export function hubSpec(values: object[], year: number, first: number, last: num
           y: { field: 'millions', type: 'quantitative', title: null, axis: { values: [1, 2, 3] } },
           detail: { field: 'airport' },
           strokeWidth: { condition: { test: "datum.airport == 'SBRF'", value: 4 }, value: 3 },
+          // Fortaleza is dashed so it never depends on color alone.
+          strokeDash: {
+            condition: { test: "datum.airport == 'SBFZ'", value: [7, 4] },
+            value: [1, 0],
+          },
           color,
           opacity: {
             condition: { test: `ap == '${ALL_AIRPORTS}' || datum.airport == ap`, value: 1 },

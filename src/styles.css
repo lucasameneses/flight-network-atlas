@@ -11,7 +11,7 @@
   --amber: #ffc800;
   --paper: #f2f2f2;
   --g1: #2e2e2e;
-  --g2: #5e5e5e;
+  --g2: #6b6b6b;
   --g3: #9a9a9a;
   --font-sign: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   --font-body: Barlow, 'Helvetica Neue', Arial, sans-serif;
@@ -252,6 +252,11 @@ a {
   width: 100%;
   min-width: 0;
   min-height: 220px;
+  overflow: hidden;
+}
+
+.two-up > * {
+  min-width: 0;
 }
 
 .chart-slot {
@@ -259,6 +264,100 @@ a {
   place-items: center;
   min-height: 260px;
   border: 2px dashed var(--g1);
+}
+
+/* legends and alternative tables: nothing depends on color alone */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-sign);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--paper);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.legend-mark {
+  display: inline-block;
+  flex: none;
+}
+
+.legend-square {
+  width: 0.9rem;
+  height: 0.9rem;
+  background: var(--mark);
+}
+
+.legend-line,
+.legend-dash {
+  width: 1.6rem;
+  height: 0;
+  border-top: 4px solid var(--mark);
+}
+
+.legend-dash {
+  border-top-style: dashed;
+}
+
+.legends {
+  gap: 0.5rem 1.5rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.data-table summary {
+  cursor: pointer;
+  color: var(--g3);
+  font-family: var(--font-sign);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.data-table summary:hover {
+  color: var(--paper);
+}
+
+.data-table table {
+  margin-top: 0.8rem;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table caption {
+  padding-bottom: 0.5rem;
+  color: var(--g3);
+  text-align: left;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.3rem 0.9rem 0.3rem 0;
+  border-bottom: 1px solid var(--g1);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.data-table th:first-child {
+  text-align: left;
+}
+
+.data-table thead th {
+  color: var(--g3);
+  font-weight: 600;
 }
 
 /* downloads and footer */

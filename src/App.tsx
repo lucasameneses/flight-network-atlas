@@ -1,6 +1,9 @@
 import { useCallback, useMemo } from 'react';
 import { ChartSlot, QuestionSection } from './components/QuestionSection';
+import { DataTable } from './components/DataTable';
 import { Downloads } from './components/Downloads';
+import { Legend } from './components/Legend';
+import type { LegendItem } from './components/Legend';
 import { DirectionSign, LocationSign } from './components/Signs';
 import {
   airportChange,
@@ -21,6 +24,17 @@ import {
   scatterSpec,
   top3Spec,
 } from './charts/specs';
+import { THEME } from './charts/specs';
+import {
+  calendarTable,
+  changeTable,
+  destinationTable,
+  growthTable,
+  hubTable,
+  mapTable,
+  scatterTable,
+  top3Table,
+} from './charts/tables';
 import { VegaChart } from './charts/VegaChart';
 import { computeHeadlines } from './lib/headlines';
 import {
@@ -34,6 +48,22 @@ import { RouteMap } from './map/RouteMap';
 import { ALL_AIRPORTS, useExplorer } from './state/explorer';
 import { useDashboard } from './state/useDashboard';
 import type { Dashboard } from './types/dashboard';
+
+const ROUTE_LEGEND: LegendItem[] = [
+  { label: 'Nordeste ↔ São Paulo', color: THEME.amber, shape: 'line' },
+  { label: 'Outra rota do Nordeste', color: THEME.g3, shape: 'line' },
+  { label: 'Demais rotas', color: THEME.g2, shape: 'line' },
+];
+const DESTINATION_LEGEND: LegendItem[] = [
+  { label: 'Sudeste', color: THEME.amber },
+  { label: 'Nordeste', color: THEME.paper },
+  { label: 'Outras regiões', color: THEME.g2 },
+];
+const HUB_LEGEND: LegendItem[] = [
+  { label: 'Recife', color: THEME.amber, shape: 'line' },
+  { label: 'Salvador', color: THEME.g2, shape: 'line' },
+  { label: 'Fortaleza (tracejada)', color: THEME.paper, shape: 'dash' },
+];
 
 const AIRPORT_OPTIONS = [
   { icao: ALL_AIRPORTS, label: 'Todos' },
@@ -131,6 +161,25 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
     [setYear],
   );
   const selectedName = airport === ALL_AIRPORTS ? null : cityName(airport, airportsByIcao);
+  // Alternative tables: series tables once per dataset, year-specific ones follow the filter.
+  const tables = useMemo(
+    () => ({
+      growth: growthTable(dashboard, window),
+      destination: destinationTable(dashboard),
+      hubs: hubTable(dashboard, window),
+      change: changeTable(dashboard, airportsByIcao, changeFrom, headlines.completeYear),
+      top3: top3Table(dashboard),
+      calendar: calendarTable(dashboard),
+    }),
+    [dashboard, airportsByIcao, window, headlines.completeYear],
+  );
+  const yearTables = useMemo(
+    () => ({
+      map: mapTable(dashboard, airportsByIcao, year),
+      scatter: scatterTable(dashboard, airportsByIcao, year),
+    }),
+    [dashboard, airportsByIcao, year],
+  );
   const busiest = headlines.busiestNeToSaoPaulo;
 
   return (
@@ -182,6 +231,7 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
             signals={signals}
             label={`Linha de ${firstYear} a ${lastYear}: passageiros crescem ${formatMultiplier(headlines.passengerGrowth)}, rotas semanais ficam no índice ${Math.round(headlines.weeklyRoutesIndex)}.`}
           />
+          <DataTable table={tables.growth} />
         </QuestionSection>
 
         <QuestionSection
@@ -191,6 +241,10 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
           figure={southeast === null ? '—' : formatPercent(southeast)}
           figureCaption={`desce no Sudeste · ${year}`}
         >
+          <div className="two-up legends">
+            <Legend items={ROUTE_LEGEND} label="Legenda do mapa" />
+            <Legend items={DESTINATION_LEGEND} label="Legenda das barras" />
+          </div>
           <div className="two-up">
             <RouteMap
               dashboard={dashboard}
@@ -206,6 +260,8 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
               label="Barras por ano com a parcela de quem embarca no Nordeste e desce no Sudeste, no próprio Nordeste ou em outras regiões."
             />
           </div>
+          <DataTable table={yearTables.map} />
+          <DataTable table={tables.destination} />
         </QuestionSection>
 
         <QuestionSection
@@ -219,6 +275,7 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
               : `Fortaleza ${formatSigned(headlines.fortalezaChange)} desde 2019`
           }
         >
+          <Legend items={HUB_LEGEND} label="Legenda das linhas" />
           <div className="two-up">
             <VegaChart
               spec={specs.hubs}
@@ -231,6 +288,8 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
               label={`Variação dos embarques de ${changeFrom} a ${headlines.completeYear} por aeroporto do Nordeste${selectedName ? `; destaque para ${selectedName}` : ''}.`}
             />
           </div>
+          <DataTable table={tables.hubs} />
+          <DataTable table={tables.change} />
         </QuestionSection>
 
         <QuestionSection
@@ -245,6 +304,7 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
             signals={signals}
             label="Barras por ano com a parcela dos passageiros das três maiores companhias."
           />
+          <DataTable table={tables.top3} />
         </QuestionSection>
 
         <QuestionSection
@@ -261,6 +321,10 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
             onSelect={onCalendarPick}
             label="Calendário com passageiros por mês e ano no Nordeste; clique numa linha para escolher o ano."
           />
+          <p className="caption">
+            Mais escuro = menos passageiros · mais amarelo = mais passageiros
+          </p>
+          <DataTable table={tables.calendar} />
         </QuestionSection>
 
         <QuestionSection
@@ -274,11 +338,16 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
               : 'ocupação × distância'
           }
         >
+          <Legend
+            items={ROUTE_LEGEND.map((item) => ({ ...item, shape: 'square' }))}
+            label="Legenda do scatter"
+          />
           <VegaChart
             spec={specs.scatter}
             signals={signals}
             label="Dispersão das maiores rotas do ano: distância da etapa no eixo horizontal, ocupação no vertical; em amarelo, Nordeste para São Paulo."
           />
+          <DataTable table={yearTables.scatter} />
         </QuestionSection>
       </section>
 
