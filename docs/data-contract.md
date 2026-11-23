@@ -69,9 +69,9 @@ Numbers above are **synthetic schema examples**, not ANAC values.
 Written by `pipeline/export_dashboard.py` from the same raw statistics CSV and the same stage
 filter as `routes/` (domestic scheduled, four-letter ICAO endpoints, origin ≠ destination).
 The exporter refuses to write when national passengers differ from the sum of
-`routes/{year}.json` for any year. Each dataset is a JSON array with a CSV mirror of the same
-columns (`<name>.json`, `<name>.csv`); `index.json` lists them with row counts, columns, year
-span and byte sizes for the download section, plus the definitions below.
+`routes/{year}.json` for any year. Each dataset is a JSON array (`<name>.json`);
+`index.json` lists them with row counts, columns, year span and byte sizes, plus the
+definitions below.
 
 **Comparison window.** `window.months` are the months covered by the latest source year
 (2026: January–September). Fields prefixed with `window` are computed over those months for
@@ -87,7 +87,13 @@ every year, so the partial year is compared like with like. `window.weeklyMinDep
 | `ne-monthly` | year × month | `passengers` on stages with origin or destination in the Northeast |
 | `airline-concentration` | year | `airlines` (with passengers > 0), `top3Share` (0–1), `hhi` (0–10000) |
 | `map-routes` | year × undirected pair `a`–`b` | top 160 pairs per year with both endpoints in the public register: `passengers`, `departures`, `loadFactor` (`null` when the source reports RPK above ASK; listed in `index.json` → `sourceIssues`), `stageKm` |
-| `routes.csv` | year × directional route | CSV-only download mirror of `routes/{year}.json` |
+
+**Download.** `download/anac-domestico-regular-2000-2026.zip` holds one CSV with every
+source row behind the views (`NATUREZA = DOMÉSTICA`, `GRUPO_DE_VOO = REGULAR`), unaggregated,
+with ANAC's original column names and formatting (semicolon separator, decimal comma, UTF-8
+with BOM). Rows are sorted and the zip timestamp is fixed, so the same source yields the same
+file. `index.json` → `download` records rows, columns, sizes, the source update line and the
+ANAC page for the full original file (international and non-scheduled flights included).
 
 Region values are ANAC's (`NORDESTE`, `SUDESTE`, …). Labels in pt-BR are the frontend's job.
 

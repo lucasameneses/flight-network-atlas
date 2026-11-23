@@ -65,12 +65,10 @@ export const mapRouteRowSchema = z
 export const datasetEntrySchema = z.object({
   id: z.string().min(1),
   json: z.string().min(1),
-  csv: z.string().min(1),
   rows: count,
   columns: z.array(z.string()).nonempty(),
   years: z.tuple([year, year]).nullable().optional(),
-  jsonBytes: count.optional(),
-  csvBytes: count,
+  jsonBytes: count,
 });
 
 export const dashboardIndexSchema = z.object({
@@ -100,6 +98,16 @@ export const dashboardIndexSchema = z.object({
     .optional(),
   datasets: z.array(datasetEntrySchema).nonempty(),
   geography: z.object({ path: z.string().min(1), object: z.string().min(1), features: count }),
+  download: z.object({
+    path: z.string().regex(/^download\/[\w.-]+\.zip$/),
+    file: z.string().min(1),
+    rows: count,
+    columns: z.array(z.string()).nonempty(),
+    csvBytes: count,
+    zipBytes: count,
+    sourceUpdated: z.string(),
+    sourcePage: z.url(),
+  }),
 });
 
 export const dashboardSchemas = {
@@ -121,6 +129,7 @@ export type NeMonthlyRow = z.infer<typeof neMonthlyRowSchema>;
 export type AirlineConcentrationRow = z.infer<typeof airlineConcentrationRowSchema>;
 export type MapRouteRow = z.infer<typeof mapRouteRowSchema>;
 export type DatasetEntry = z.infer<typeof datasetEntrySchema>;
+export type SourceDownload = z.infer<typeof dashboardIndexSchema>['download'];
 export type DashboardIndex = z.infer<typeof dashboardIndexSchema>;
 
 export type Dashboard = {

@@ -2,8 +2,9 @@
 """Export the aggregates behind the dashboard views (data contract v1, dashboard section).
 
 Reads the raw ANAC statistics CSV in data/raw/ and the public aerodrome register, and
-writes one JSON array plus a CSV mirror per dataset to public/data/dashboard/, together
-with an index.json that the download section lists.
+writes one JSON array per dataset to public/data/dashboard/ with an index.json. It also
+zips the unaggregated source rows (domestic scheduled, original columns) into
+public/data/download/ for the site's download section.
 
 Every dataset uses the same stage filter as pipeline/export_routes.py (domestic scheduled
 stages, four-letter ICAO endpoints, origin different from destination), so national
@@ -18,10 +19,12 @@ every year, so the partial year compares like with like.
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import math
+import shutil
 import sys
+import tempfile
+import zipfile
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -35,6 +38,11 @@ from export_routes import read_aerodromes
 HUB_AIRPORTS = ("SBFZ", "SBRF", "SBSV")
 MAP_ROUTES_PER_YEAR = 160
 WEEKLY_DEPARTURES_PER_YEAR = 52
+DOWNLOAD_YEARS = "2000-2026"
+ANAC_STATISTICS_PAGE = (
+    "https://www.anac.gov.br/acesso-a-informacao/dados-abertos/areas-de-atuacao/"
+    "voos-e-operacoes-aereas/dados-estatisticos-do-transporte-aereo"
+)
 
 
 def _num(column: str) -> str:
@@ -260,52 +268,73 @@ def check_against_routes(
 def write_dataset(out_dir: Path, name: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
     if not rows:
         raise SystemExit(f"Dataset {name} is empty; refusing to write.")
-    columns = list(rows[0].keys())
     json_path = out_dir / f"{name}.json"
-    csv_path = out_dir / f"{name}.csv"
     json_path.write_text(
         json.dumps(rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
-    with csv_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=columns)
-        writer.writeheader()
-        writer.writerows(rows)
     years = sorted({row["year"] for row in rows if "year" in row})
     return {
         "id": name,
         "json": f"dashboard/{name}.json",
-        "csv": f"dashboard/{name}.csv",
         "rows": len(rows),
-        "columns": columns,
+        "columns": list(rows[0].keys()),
         "years": [years[0], years[-1]] if years else None,
         "jsonBytes": json_path.stat().st_size,
-        "csvBytes": csv_path.stat().st_size,
     }
 
 
-def write_routes_csv(out_dir: Path, routes_dir: Path) -> dict[str, Any] | None:
-    """All directional route records from routes/{year}.json in one CSV for download."""
-    files = sorted(routes_dir.glob("*.json"))
-    if not files:
-        return None
-    csv_path = out_dir / "routes.csv"
-    rows = 0
-    with csv_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(
-            handle, fieldnames=["year", "origin", "destination", "passengers", "departures"]
+def export_source_base(
+    con: duckdb.DuckDBPyConnection, stats_path: Path, out_dir: Path
+) -> dict[str, Any]:
+    """Zip the unaggregated source rows behind every view (domestic scheduled, all columns).
+
+    Values and column names stay exactly as ANAC publishes them (semicolon separator,
+    decimal comma). Rows are sorted and the zip entry has a fixed timestamp, so the same
+    source always produces the same bytes.
+    """
+    updated_line = stats_path.open(encoding="utf-8-sig").readline().strip()
+    download_dir = out_dir / "download"
+    download_dir.mkdir(parents=True, exist_ok=True)
+    csv_name = f"anac-domestico-regular-{DOWNLOAD_YEARS}.csv"
+    zip_path = download_dir / f"anac-domestico-regular-{DOWNLOAD_YEARS}.zip"
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_csv = Path(tmp) / csv_name
+        con.execute(
+            f"""
+            copy (
+                select * from stats_raw
+                where NATUREZA = 'DOMÉSTICA' and GRUPO_DE_VOO = 'REGULAR'
+                order by all
+            ) to '{tmp_csv}' (header, delimiter ';')
+            """
         )
-        writer.writeheader()
-        for path in files:
-            for record in json.loads(path.read_text(encoding="utf-8")):
-                writer.writerow({key: record[key] for key in writer.fieldnames})
-                rows += 1
+        rows = con.execute(
+            "select count(*) from stats_raw where NATUREZA = 'DOMÉSTICA' and GRUPO_DE_VOO = 'REGULAR'"
+        ).fetchone()[0]
+        columns = [
+            column[0] for column in con.execute("select * from stats_raw limit 0").description
+        ]
+        info = zipfile.ZipInfo(csv_name, date_time=(2026, 1, 1, 0, 0, 0))
+        info.compress_type = zipfile.ZIP_DEFLATED
+        with (
+            zipfile.ZipFile(zip_path, "w") as archive,
+            archive.open(info, "w") as target,
+            tmp_csv.open("rb") as source,
+        ):
+            target.write("\ufeff".encode())  # BOM so spreadsheets read accents as UTF-8
+            shutil.copyfileobj(source, target)
+        csv_bytes = tmp_csv.stat().st_size
     return {
-        "id": "routes",
-        "json": "routes/{year}.json",
-        "csv": "dashboard/routes.csv",
-        "rows": rows,
-        "columns": ["year", "origin", "destination", "passengers", "departures"],
-        "csvBytes": csv_path.stat().st_size,
+        "path": f"download/{zip_path.name}",
+        "file": csv_name,
+        "rows": int(rows),
+        "columns": columns,
+        "csvBytes": csv_bytes,
+        "zipBytes": zip_path.stat().st_size,
+        "filters": {"NATUREZA": "DOMÉSTICA", "GRUPO_DE_VOO": "REGULAR"},
+        "format": "CSV, semicolon separator, decimal comma, UTF-8, original ANAC column names",
+        "sourceUpdated": updated_line,
+        "sourcePage": ANAC_STATISTICS_PAGE,
     }
 
 
@@ -374,10 +403,8 @@ def build_dashboard(
     dashboard_dir = out_dir / "dashboard"
     dashboard_dir.mkdir(parents=True, exist_ok=True)
     entries = [write_dataset(dashboard_dir, name, rows) for name, rows in datasets.items()]
-    routes_entry = write_routes_csv(dashboard_dir, out_dir / "routes")
     geography = copy_geography(data_dir, out_dir)
-    if routes_entry:
-        entries.append(routes_entry)
+    source_base = export_source_base(con, stats_path, out_dir)
 
     index = {
         "schemaVersion": 1,
@@ -401,6 +428,7 @@ def build_dashboard(
         "sourceIssues": {"loadFactorAboveCapacity": load_factor_issues},
         "datasets": entries,
         "geography": geography,
+        "download": source_base,
     }
     (dashboard_dir / "index.json").write_text(
         json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

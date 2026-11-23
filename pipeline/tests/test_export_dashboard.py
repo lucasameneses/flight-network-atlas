@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import csv
 import json
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -142,13 +142,9 @@ def test_map_routes_need_registered_endpoints(exported: Path) -> None:
     assert route_2026["stageKm"] == 1000.0
 
 
-def test_csv_mirrors_json(exported: Path) -> None:
-    with (exported / "dashboard" / "national.csv").open(encoding="utf-8") as handle:
-        rows = list(csv.DictReader(handle))
-    assert [int(r["year"]) for r in rows] == [2025, 2026]
+def test_index_lists_json_datasets_only(exported: Path) -> None:
     index = json.loads((exported / "dashboard" / "index.json").read_text(encoding="utf-8"))
-    ids = {entry["id"] for entry in index["datasets"]}
-    assert {
+    assert [entry["id"] for entry in index["datasets"]] == [
         "national",
         "ne-destinations",
         "ne-airport-years",
@@ -156,7 +152,33 @@ def test_csv_mirrors_json(exported: Path) -> None:
         "ne-monthly",
         "airline-concentration",
         "map-routes",
-    } <= ids
+    ]
+    assert not list((exported / "dashboard").glob("*.csv"))
+
+
+def test_source_base_zip_keeps_raw_rows(exported: Path) -> None:
+    index = json.loads((exported / "dashboard" / "index.json").read_text(encoding="utf-8"))
+    download = index["download"]
+    assert download["path"] == "download/anac-domestico-regular-2000-2026.zip"
+    assert download["sourceUpdated"] == TITLE
+    with zipfile.ZipFile(exported / download["path"]) as archive:
+        (entry,) = archive.infolist()
+        assert entry.date_time == (2026, 1, 1, 0, 0, 0)
+        text = archive.read(entry).decode("utf-8-sig")
+    lines = text.strip().splitlines()
+    assert lines[0].split(";") == STATS_HEADER.split(";")
+    body = lines[1:]
+    assert len(body) == download["rows"] == 12 + 2 + 1 + 3 + 1 + 1  # domestic scheduled only
+    assert not any("INTERNACIONAL" in line or "NÃO REGULAR" in line for line in body)
+
+
+def test_source_base_zip_is_reproducible(tmp_path: Path) -> None:
+    data_dir = write_sources(tmp_path)
+    out_dir = tmp_path / "public" / "data"
+    build_dashboard(data_dir, out_dir)
+    first = (out_dir / "download" / "anac-domestico-regular-2000-2026.zip").read_bytes()
+    build_dashboard(data_dir, out_dir)
+    assert (out_dir / "download" / "anac-domestico-regular-2000-2026.zip").read_bytes() == first
 
 
 def test_refuses_when_routes_disagree(tmp_path: Path) -> None:
