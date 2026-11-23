@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { ChartSlot, QuestionSection } from './components/QuestionSection';
+import { Downloads } from './components/Downloads';
 import { DirectionSign, LocationSign } from './components/Signs';
 import {
   airportChange,
@@ -281,10 +282,7 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
         </QuestionSection>
       </section>
 
-      <section id="dados" className="downloads" aria-label="Baixar os dados">
-        <LocationSign>Baixar os dados</LocationSign>
-        <ChartSlot label="Tabela de downloads" />
-      </section>
+      <Downloads index={dashboard.index} />
 
       <footer className="footnote">
         Fonte: ANAC, Dados Estatísticos do Transporte Aéreo (voos domésticos regulares, 2000 a{' '}
