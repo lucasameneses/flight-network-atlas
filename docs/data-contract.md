@@ -64,9 +64,34 @@ Numbers above are **synthetic schema examples**, not ANAC values.
 - Sum and rate denominators must be documented by view. Do not use totals across incomplete years to infer annual growth.
 - The browser validates types using Zod, and the Python exporter checks a matching subset. Add strict reconciling checks for source-year totals when implementing ETL.
 
+## Dashboard datasets (`public/data/dashboard/`)
+
+Written by `pipeline/export_dashboard.py` from the same raw statistics CSV and the same stage
+filter as `routes/` (domestic scheduled, four-letter ICAO endpoints, origin ≠ destination).
+The exporter refuses to write when national passengers differ from the sum of
+`routes/{year}.json` for any year. Each dataset is a JSON array with a CSV mirror of the same
+columns (`<name>.json`, `<name>.csv`); `index.json` lists them with row counts, columns, year
+span and byte sizes for the download section, plus the definitions below.
+
+**Comparison window.** `window.months` are the months covered by the latest source year
+(2026: January–September). Fields prefixed with `window` are computed over those months for
+every year, so the partial year is compared like with like. `window.weeklyMinDepartures` is
+`ceil(52 × months / 12)` (39 for nine months) and defines "weekly" routes/destinations.
+
+| Dataset | One row per | Fields |
+|---|---|---|
+| `national` | year | `passengers`, `windowPassengers`, `windowDepartures`, `seatsPerDeparture`, `loadFactor` (100 × RPK / ASK), `stageKm` (flown km / departures), `windowWeeklyRoutes` (undirected pairs) |
+| `ne-destinations` | year × destination region | `passengers` boarded at a Northeast origin |
+| `ne-airport-years` | year × Northeast origin airport | `passengers`, `windowPassengers` |
+| `hub-destinations` | year × hub (SBFZ, SBRF, SBSV) | `windowWeeklyDestinations` (directional) |
+| `ne-monthly` | year × month | `passengers` on stages with origin or destination in the Northeast |
+| `airline-concentration` | year | `airlines` (with passengers > 0), `top3Share` (0–1), `hhi` (0–10000) |
+| `map-routes` | year × undirected pair `a`–`b` | top 160 pairs per year with both endpoints in the public register: `passengers`, `departures`, `loadFactor`, `stageKm` |
+| `routes.csv` | year × directional route | CSV-only download mirror of `routes/{year}.json` |
+
+Region values are ANAC's (`NORDESTE`, `SUDESTE`, …). Labels in pt-BR are the frontend's job.
+
 ## Next contracts planned, not yet implemented
-- `airport-month/{year}.json` for time series and Fortaleza-vs-Recife comparisons.
-- `airline-share/{year}.json` for participation and concentration.
 - `delays/{year}/{month}.json` for VRA daily calendar; only where VRA source is available.
 - `geography/brazil-states.topojson` verified IBGE boundary (may be versioned due to size).
 

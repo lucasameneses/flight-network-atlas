@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "pipeline/export_dashboard.py",
+  "generatedAt": "2026-11-23",
+  "source": "ANAC Dados Estatisticos do Transporte Aereo; ANAC Aerodromos Publicos",
+  "filters": {
+    "NATUREZA": "DOMÉSTICA",
+    "GRUPO_DE_VOO": "REGULAR"
+  },
+  "window": {
+    "latestYear": 2026,
+    "months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "weeklyMinDepartures": 39
+  },
+  "definitions": {
+    "passengers": "Paying + free passengers summed per stage (flight leg), not itineraries",
+    "window": "Months covered by the latest source year, applied to every year",
+    "weeklyRoutes": "Undirected airport pairs with at least weeklyMinDepartures in the window",
+    "weeklyDestinations": "Directional destinations with at least weeklyMinDepartures in the window",
+    "loadFactor": "100 * RPK / ASK",
+    "stageKm": "Flown distance / departures",
+    "top3Share": "Passenger share of the three largest airlines of each year",
+    "hhi": "Herfindahl-Hirschman index over airline passenger shares (0-10000)",
+    "mapRoutes": "Top 160 undirected routes per year with both endpoints in the public register"
+  },
+  "routesCheck": [
+    {
+      "year": 2000,
+      "national": 27718051,
+      "routes": 27718051,
+      "match": true
+    },
+    {
+      "year": 2001,
+      "national": 29835961,
+      "routes": 29835961,
+      "match": true
+    },
+    {
+      "year": 2002,
+      "national": 29711526,
+      "routes": 29711526,
+      "match": true
+    },
+    {
+      "year": 2003,
+      "national": 27566873,
+      "routes": 27566873,
+      "match": true
+    },
+    {
+      "year": 2004,
+      "national": 31258329,
+      "routes": 31258329,
+      "match": true
+    },
+    {
+      "year": 2005,
+      "national": 37446635,
+      "routes": 37446635,
+      "match": true
+    },
+    {
+      "year": 2006,
+      "national": 40364007,
+      "routes": 40364007,
+      "match": true
+    },
+    {
+      "year": 2007,
+      "national": 42410815,
+      "routes": 42410815,
+      "match": true
+    },
+    {
+      "year": 2008,
+      "national": 48930501,
+      "routes": 48930501,
+      "match": true
+    },
+    {
+      "year": 2009,
+      "national": 56883066,
+      "routes": 56883066,
+      "match": true
+    },
+    {
+      "year": 2010,
+      "national": 69028416,
+      "routes": 69028416,
+      "match": true
+    },
+    {
+      "year": 2011,
+      "national": 82098449,
+      "routes": 82098449,
+      "match": true
+    },
+    {
+      "year": 2012,
+      "national": 88802849,
+      "routes": 88802849,
+      "match": true
+    },
+    {
+      "year": 2013,
+      "national": 89433040,
+      "routes": 89433040,
+      "match": true
+    },
+    {
+      "year": 2014,
+      "national": 94256530,
+      "routes": 94256530,
+      "match": true
+    },
+    {
+      "year": 2015,
+      "national": 94873627,
+      "routes": 94873627,
+      "match": true
+    },
+    {
+      "year": 2016,
+      "national": 86901491,
+      "routes": 86901491,
+      "match": true
+    },
+    {
+      "year": 2017,
+      "national": 88421752,
+      "routes": 88421752,
+      "match": true
+    },
+    {
+      "year": 2018,
+      "national": 93092615,
+      "routes": 93092615,
+      "match": true
+    },
+    {
+      "year": 2019,
+      "national": 93823489,
+      "routes": 93823489,
+      "match": true
+    },
+    {
+      "year": 2020,
+      "national": 43526311,
+      "routes": 43526311,
+      "match": true
+    },
+    {
+      "year": 2021,
+      "national": 62243326,
+      "routes": 62243326,
+      "match": true
+    },
+    {
+      "year": 2022,
+      "national": 82032866,
+      "routes": 82032866,
+      "match": true
+    },
+    {
+      "year": 2023,
+      "national": 90984358,
+      "routes": 90984358,
+      "match": true
+    },
+    {
+      "year": 2024,
+      "national": 91845657,
+      "routes": 91845657,
+      "match": true
+    },
+    {
+      "year": 2025,
+      "national": 100873619,
+      "routes": 100873619,
+      "match": true
+    },
+    {
+      "year": 2026,
+      "national": 77398298,
+      "routes": 77398298,
+      "match": true
+    }
+  ],
+  "datasets": [
+    {
+      "id": "national",
+      "json": "dashboard/national.json",
+      "csv": "dashboard/national.csv",
+      "rows": 27,
+      "columns": [
+        "year",
+        "passengers",
+        "windowPassengers",
+        "windowDepartures",
+        "seatsPerDeparture",
+        "loadFactor",
+        "stageKm",
+        "windowWeeklyRoutes"
+      ],
+      "years": [
+        2000,
+        2026
+      ],
+      "jsonBytes": 4727,
+      "csvBytes": 1512
+    },
+    {
+      "id": "ne-destinations",
+      "json": "dashboard/ne-destinations.json",
+      "csv": "dashboard/ne-destinations.csv",
+      "rows": 135,
+      "columns": [
+        "year",
+        "destinationRegion",
+        "passengers"
+      ],
+      "years": [
+        2000,
+        2026
+      ],
+      "jsonBytes": 8698,
+      "csvBytes": 2927
+    },
+    {
+      "id": "ne-airport-years",
+      "json": "dashboard/ne-airport-years.json",
+      "csv": "dashboard/ne-airport-years.csv",
+      "rows": 792,
+      "columns": [
+        "year",
+        "airport",
+        "passengers",
+        "windowPassengers"
+      ],
+      "years": [
+        2000,
+        2026
+      ],
+      "jsonBytes": 59267,
+      "csvBytes": 18016
+    },
+    {
+      "id": "hub-destinations",
+      "json": "dashboard/hub-destinations.json",
+      "csv": "dashboard/hub-destinations.csv",
+      "rows": 81,
+      "columns": [
+        "year",
+        "airport",
+        "windowWeeklyDestinations"
+      ],
+      "years": [
+        2000,
+        2026
+      ],
+      "jsonBytes": 4941,
+      "csvBytes": 1172
+    },
+    {
+      "id": "ne-monthly",
+      "json": "dashboard/ne-monthly.json",
+      "csv": "dashboard/ne-monthly.csv",
+      "rows": 321,
+      "columns": [
+        "year",
+        "month",
+        "passengers"
+      ],
+      "years": [
+        2000,
+        2026
+      ],
+      "jsonBytes": 14433,
+      "csvBytes": 5146
+    },
+    {
+      "id": "airline-concentration",
+      "json": "dashboard/airline-concentration.json",
+      "csv": "dashboard/airline-concentration.csv",
+      "rows": 27,
+      "columns": [
+        "year",
+        "airlines",
+        "top3Share",
+        "hhi"
+      ],
+      "years": [
+        2000,
+        2026
+      ],
+      "jsonBytes": 1605,
+      "csvBytes": 634
+    },
+    {
+      "id": "map-routes",
+      "json": "dashboard/map-routes.json",
+      "csv": "dashboard/map-routes.csv",
+      "rows": 4320,
+      "columns": [
+        "year",
+        "a",
+        "b",
+        "passengers",
+        "departures",
+        "loadFactor",
+        "stageKm"
+      ],
+      "years": [
+        2000,
+        2026
+      ],
+      "jsonBytes": 467027,
+      "csvBytes": 168997
+    },
+    {
+      "id": "routes",
+      "json": "routes/{year}.json",
+      "csv": "dashboard/routes.csv",
+      "rows": 41058,
+      "columns": [
+        "year",
+        "origin",
+        "destination",
+        "passengers",
+        "departures"
+      ],
+      "csvBytes": 971588
+    }
+  ]
+}
