@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ChartSlot, QuestionSection } from './components/QuestionSection';
 import { DirectionSign, LocationSign } from './components/Signs';
 import { computeHeadlines } from './lib/headlines';
@@ -9,11 +9,13 @@ import {
   monthInitial,
   windowLabel,
 } from './lib/format';
+import { RouteMap } from './map/RouteMap';
+import { ALL_AIRPORTS, useExplorer } from './state/explorer';
 import { useDashboard } from './state/useDashboard';
 import type { Dashboard } from './types/dashboard';
 
 const AIRPORT_OPTIONS = [
-  { icao: 'ALL', label: 'Todos' },
+  { icao: ALL_AIRPORTS, label: 'Todos' },
   { icao: 'SBRF', label: 'Recife' },
   { icao: 'SBFZ', label: 'Fortaleza' },
   { icao: 'SBSV', label: 'Salvador' },
@@ -35,7 +37,17 @@ export default function App() {
             <DirectionSign href="#dados">Baixar os dados →</DirectionSign>
           </nav>
         </div>
-        <ChartSlot label="Mapa de 2025" />
+        <div className="hero-map">
+          {state.status === 'ready' ? (
+            <RouteMap
+              dashboard={state.dashboard}
+              year={2025}
+              label="Mapa das maiores rotas domésticas de 2025; em amarelo, as rotas do Nordeste para São Paulo."
+            />
+          ) : (
+            <ChartSlot label="Mapa de 2025" />
+          )}
+        </div>
       </header>
       {state.status === 'loading' && <p className="status">Carregando dados da ANAC…</p>}
       {state.status === 'error' && (
@@ -50,9 +62,18 @@ export default function App() {
 
 function Explorer({ dashboard }: { dashboard: Dashboard }) {
   const headlines = useMemo(() => computeHeadlines(dashboard), [dashboard]);
-  const [year, setYear] = useState(headlines.completeYear);
-  const [airport, setAirport] = useState('ALL');
   const years = dashboard.national.map((row) => row.year);
+  const explorer = useExplorer({
+    year: headlines.completeYear,
+    firstYear: Math.min(...years),
+    lastYear: Math.max(...years),
+  });
+  const { year, airport } = explorer;
+  const airportOptions = useMemo(() => {
+    if (AIRPORT_OPTIONS.some((option) => option.icao === airport)) return AIRPORT_OPTIONS;
+    const picked = dashboard.airports.find((item) => item.icao === airport);
+    return [...AIRPORT_OPTIONS, { icao: airport, label: picked ? picked.name : airport }];
+  }, [airport, dashboard.airports]);
   const southeast = headlines.southeastShare(year);
   const window = windowLabel(headlines.windowMonths);
 
@@ -65,22 +86,25 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
             <input
               id="year"
               type="range"
-              min={Math.min(...years)}
-              max={Math.max(...years)}
+              min={explorer.firstYear}
+              max={explorer.lastYear}
               step={1}
               value={year}
-              onChange={(event) => setYear(Number(event.target.value))}
+              onChange={(event) => explorer.setYear(Number(event.target.value))}
             />
             <output htmlFor="year">{year}</output>
           </label>
+          <button type="button" aria-pressed={explorer.playing} onClick={explorer.togglePlay}>
+            {explorer.playing ? '❚❚ Pausar' : '▶ Animar'}
+          </button>
           <label htmlFor="airport">
             Aeroporto
             <select
               id="airport"
               value={airport}
-              onChange={(event) => setAirport(event.target.value)}
+              onChange={(event) => explorer.setAirport(event.target.value)}
             >
-              {AIRPORT_OPTIONS.map((option) => (
+              {airportOptions.map((option) => (
                 <option key={option.icao} value={option.icao}>
                   {option.label}
                 </option>
@@ -108,7 +132,14 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
           figureCaption={`desce no Sudeste · ${year}`}
         >
           <div className="two-up">
-            <ChartSlot label="Mapa com rede" />
+            <RouteMap
+              dashboard={dashboard}
+              year={year}
+              airport={airport}
+              interactive
+              onSelectAirport={explorer.toggleAirport}
+              label={`Mapa das maiores rotas de ${year}. Clique num aeroporto para filtrar as visões.`}
+            />
             <ChartSlot label="Barras 100% por destino" />
           </div>
         </QuestionSection>

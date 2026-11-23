@@ -46,6 +46,24 @@ describe('loadDashboard rejects bad data', () => {
     );
   });
 
+  it('fails on a state boundary file with the wrong number of states', async () => {
+    const topology = (await fromDisk('geography/brazil-states.topojson')) as {
+      objects: Record<string, { geometries: unknown[] }>;
+    };
+    const broken = {
+      ...topology,
+      objects: {
+        BRUF: {
+          ...topology.objects.BRUF,
+          geometries: topology.objects.BRUF.geometries.slice(0, 3),
+        },
+      },
+    };
+    await expect(
+      loadDashboard(withOverride('geography/brazil-states.topojson', broken)),
+    ).rejects.toThrow(/Contorno/);
+  });
+
   it('fails on unordered map pairs', async () => {
     const fetcher = withOverride('dashboard/map-routes.json', [
       {

@@ -236,6 +236,18 @@ a {
   gap: 1.5rem;
 }
 
+.hero-map {
+  min-width: 0;
+}
+
+.route-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 560px;
+  margin-inline: auto;
+}
+
 .chart-slot {
   display: grid;
   place-items: center;

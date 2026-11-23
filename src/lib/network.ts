@@ -1,0 +1,58 @@
+import type { Airport } from '../types/data';
+import type { MapRouteRow } from '../types/dashboard';
+
+export const NORTHEAST_STATES = new Set(['AL', 'BA', 'CE', 'MA', 'PB', 'PE', 'PI', 'RN', 'SE']);
+/** São Paulo metropolitan airports: Guarulhos, Congonhas and Viracopos. */
+export const SAO_PAULO_AIRPORTS = new Set(['SBGR', 'SBSP', 'SBKP']);
+
+/** 2 = Northeast ↔ São Paulo (the answer, drawn in yellow), 1 = other Northeast route, 0 = rest. */
+export type RouteTier = 0 | 1 | 2;
+
+export type MapRoute = MapRouteRow & {
+  tier: RouteTier;
+  from: Airport;
+  to: Airport;
+};
+
+export type MapNode = Airport & { passengers: number; northeast: boolean };
+
+export function isNortheast(airport: Airport | undefined): boolean {
+  return airport ? NORTHEAST_STATES.has(airport.state) : false;
+}
+
+export function routeTier(a: Airport, b: Airport): RouteTier {
+  const northeast = isNortheast(a) || isNortheast(b);
+  if (!northeast) return 0;
+  const saoPaulo = SAO_PAULO_AIRPORTS.has(a.icao) || SAO_PAULO_AIRPORTS.has(b.icao);
+  return saoPaulo ? 2 : 1;
+}
+
+/** Routes of one year joined to their airports, plus each airport's passengers on those routes. */
+export function networkForYear(
+  rows: MapRouteRow[],
+  airports: Map<string, Airport>,
+  year: number,
+): { routes: MapRoute[]; nodes: MapNode[] } {
+  const routes: MapRoute[] = [];
+  const nodes = new Map<string, MapNode>();
+  for (const row of rows) {
+    if (row.year !== year) continue;
+    const from = airports.get(row.a);
+    const to = airports.get(row.b);
+    if (!from || !to) continue; // export guarantees registered endpoints; stay defensive
+    routes.push({ ...row, from, to, tier: routeTier(from, to) });
+    for (const airport of [from, to]) {
+      const node = nodes.get(airport.icao) ?? {
+        ...airport,
+        passengers: 0,
+        northeast: isNortheast(airport),
+      };
+      node.passengers += row.passengers;
+      nodes.set(airport.icao, node);
+    }
+  }
+  routes.sort((x, y) => x.tier - y.tier || x.passengers - y.passengers);
+  return { routes, nodes: [...nodes.values()].sort((x, y) => y.passengers - x.passengers) };
+}
+
+export const touches = (route: MapRoute, icao: string) => route.a === icao || route.b === icao;

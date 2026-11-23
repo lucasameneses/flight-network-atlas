@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { Topology } from 'topojson-specification';
+import { airportSchema } from '../types/data';
 import { dashboardIndexSchema, dashboardSchemas } from '../types/dashboard';
 import type { Dashboard, DashboardDatasetId } from '../types/dashboard';
 
@@ -46,6 +48,21 @@ export async function loadDashboard(fetcher: Fetcher = fetchDashboardJson): Prom
   if (missing.length) {
     throw new DashboardDataError(`O índice não lista os conjuntos: ${missing.join(', ')}.`);
   }
+  const airports = parse(
+    z.array(airportSchema).nonempty(),
+    await fetcher('airports.json'),
+    'airports.json',
+  );
+  const topology = (await fetcher(index.geography.path)) as Partial<Topology> | null;
+  const layer =
+    topology?.type === 'Topology' ? topology.objects?.[index.geography.object] : undefined;
+  if (
+    !layer ||
+    layer.type !== 'GeometryCollection' ||
+    layer.geometries.length !== index.geography.features
+  ) {
+    throw new DashboardDataError(`Contorno dos estados inválido em ${index.geography.path}.`);
+  }
   const rows = await Promise.all(
     ids.map(async (id) => {
       const path = `dashboard/${id}.json`;
@@ -64,5 +81,7 @@ export async function loadDashboard(fetcher: Fetcher = fetchDashboardJson): Prom
     neMonthly: byId['ne-monthly'] as Dashboard['neMonthly'],
     airlineConcentration: byId['airline-concentration'] as Dashboard['airlineConcentration'],
     mapRoutes: byId['map-routes'] as Dashboard['mapRoutes'],
+    airports,
+    geography: { topology: topology as Topology, object: index.geography.object },
   };
 }

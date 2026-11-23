@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { Topology } from 'topojson-specification';
+import type { Airport } from './data';
 
 const year = z.number().int().min(2000).max(2100);
 const icao = z.string().regex(/^[A-Z0-9]{4}$/);
@@ -97,6 +99,7 @@ export const dashboardIndexSchema = z.object({
     })
     .optional(),
   datasets: z.array(datasetEntrySchema).nonempty(),
+  geography: z.object({ path: z.string().min(1), object: z.string().min(1), features: count }),
 });
 
 export const dashboardSchemas = {
@@ -129,4 +132,6 @@ export type Dashboard = {
   neMonthly: NeMonthlyRow[];
   airlineConcentration: AirlineConcentrationRow[];
   mapRoutes: MapRouteRow[];
+  airports: Airport[];
+  geography: { topology: Topology; object: string };
 };
