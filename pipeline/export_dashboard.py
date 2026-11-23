@@ -118,8 +118,8 @@ def national(con: duckdb.DuckDBPyConnection, window: str, weekly_min: int) -> li
         )
         select s.year as year,
                cast(sum(passengers) as bigint) as passengers,
-               cast(sum(passengers) filter (where month in ({window})) as bigint) as windowPassengers,
-               cast(sum(departures) filter (where month in ({window})) as bigint) as windowDepartures,
+               cast(coalesce(sum(passengers) filter (where month in ({window})), 0) as bigint) as windowPassengers,
+               cast(coalesce(sum(departures) filter (where month in ({window})), 0) as bigint) as windowDepartures,
                round(sum(seats) / nullif(sum(departures), 0), 1) as seatsPerDeparture,
                round(100 * sum(rpk) / nullif(sum(ask), 0), 1) as loadFactor,
                round(sum(distance_km) / nullif(sum(departures), 0), 1) as stageKm,
@@ -147,7 +147,7 @@ def ne_airport_years(con: duckdb.DuckDBPyConnection, window: str) -> list[dict[s
         f"""
         select year, origin as airport,
                cast(sum(passengers) as bigint) as passengers,
-               cast(sum(passengers) filter (where month in ({window})) as bigint) as windowPassengers
+               cast(coalesce(sum(passengers) filter (where month in ({window})), 0) as bigint) as windowPassengers
         from stages where origin_region = 'NORDESTE'
         group by all order by year, airport
         """,
@@ -216,7 +216,8 @@ def map_routes(con: duckdb.DuckDBPyConnection, registered: set[str]) -> list[dic
         select year, a, b,
                cast(passengers as bigint) as passengers,
                cast(departures as bigint) as departures,
-               round(100 * rpk / nullif(ask, 0), 1) as loadFactor,
+               case when rpk <= ask then round(100 * rpk / ask, 1) end as loadFactor,
+               round(100 * rpk / ask, 1) as sourceLoadFactor,
                round(distance_km / nullif(departures, 0), 1) as stageKm
         from pairs
         where a in (select icao from registered) and b in (select icao from registered)
@@ -338,6 +339,17 @@ def build_dashboard(
         "map-routes": map_routes(con, set(airports)),
     }
     routes_check = check_against_routes(datasets["national"], out_dir / "routes")
+    # RPK above ASK is a source inconsistency: keep the route, drop the impossible ratio.
+    load_factor_issues = [
+        {
+            key: row[key]
+            for key in ("year", "a", "b", "passengers", "departures", "sourceLoadFactor")
+        }
+        for row in datasets["map-routes"]
+        if row["loadFactor"] is None
+    ]
+    for row in datasets["map-routes"]:
+        del row["sourceLoadFactor"]
 
     dashboard_dir = out_dir / "dashboard"
     dashboard_dir.mkdir(parents=True, exist_ok=True)
@@ -358,13 +370,14 @@ def build_dashboard(
             "window": "Months covered by the latest source year, applied to every year",
             "weeklyRoutes": "Undirected airport pairs with at least weeklyMinDepartures in the window",
             "weeklyDestinations": "Directional destinations with at least weeklyMinDepartures in the window",
-            "loadFactor": "100 * RPK / ASK",
+            "loadFactor": "100 * RPK / ASK; null when the source reports RPK above ASK",
             "stageKm": "Flown distance / departures",
             "top3Share": "Passenger share of the three largest airlines of each year",
             "hhi": "Herfindahl-Hirschman index over airline passenger shares (0-10000)",
             "mapRoutes": f"Top {MAP_ROUTES_PER_YEAR} undirected routes per year with both endpoints in the public register",
         },
         "routesCheck": routes_check,
+        "sourceIssues": {"loadFactorAboveCapacity": load_factor_issues},
         "datasets": entries,
     }
     (dashboard_dir / "index.json").write_text(

@@ -27,7 +27,7 @@
     "window": "Months covered by the latest source year, applied to every year",
     "weeklyRoutes": "Undirected airport pairs with at least weeklyMinDepartures in the window",
     "weeklyDestinations": "Directional destinations with at least weeklyMinDepartures in the window",
-    "loadFactor": "100 * RPK / ASK",
+    "loadFactor": "100 * RPK / ASK; null when the source reports RPK above ASK",
     "stageKm": "Flown distance / departures",
     "top3Share": "Passenger share of the three largest airlines of each year",
     "hhi": "Herfindahl-Hirschman index over airline passenger shares (0-10000)",
@@ -197,6 +197,34 @@
       "match": true
     }
   ],
+  "sourceIssues": {
+    "loadFactorAboveCapacity": [
+      {
+        "year": 2003,
+        "a": "SBBH",
+        "b": "SBIP",
+        "passengers": 62690,
+        "departures": 1939,
+        "sourceLoadFactor": 103.2
+      },
+      {
+        "year": 2003,
+        "a": "SBGV",
+        "b": "SBIP",
+        "passengers": 17345,
+        "departures": 1066,
+        "sourceLoadFactor": 109.1
+      },
+      {
+        "year": 2008,
+        "a": "SBRF",
+        "b": "SBSL",
+        "passengers": 49523,
+        "departures": 9,
+        "sourceLoadFactor": 119.9
+      }
+    ]
+  },
   "datasets": [
     {
       "id": "national",
@@ -252,8 +280,8 @@
         2000,
         2026
       ],
-      "jsonBytes": 59267,
-      "csvBytes": 18016
+      "jsonBytes": 59186,
+      "csvBytes": 18043
     },
     {
       "id": "hub-destinations",
@@ -325,8 +353,8 @@
         2000,
         2026
       ],
-      "jsonBytes": 467027,
-      "csvBytes": 168997
+      "jsonBytes": 467024,
+      "csvBytes": 168982
     },
     {
       "id": "routes",

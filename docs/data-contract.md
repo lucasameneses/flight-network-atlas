@@ -86,7 +86,7 @@ every year, so the partial year is compared like with like. `window.weeklyMinDep
 | `hub-destinations` | year × hub (SBFZ, SBRF, SBSV) | `windowWeeklyDestinations` (directional) |
 | `ne-monthly` | year × month | `passengers` on stages with origin or destination in the Northeast |
 | `airline-concentration` | year | `airlines` (with passengers > 0), `top3Share` (0–1), `hhi` (0–10000) |
-| `map-routes` | year × undirected pair `a`–`b` | top 160 pairs per year with both endpoints in the public register: `passengers`, `departures`, `loadFactor`, `stageKm` |
+| `map-routes` | year × undirected pair `a`–`b` | top 160 pairs per year with both endpoints in the public register: `passengers`, `departures`, `loadFactor` (`null` when the source reports RPK above ASK; listed in `index.json` → `sourceIssues`), `stageKm` |
 | `routes.csv` | year × directional route | CSV-only download mirror of `routes/{year}.json` |
 
 Region values are ANAC's (`NORDESTE`, `SUDESTE`, …). Labels in pt-BR are the frontend's job.

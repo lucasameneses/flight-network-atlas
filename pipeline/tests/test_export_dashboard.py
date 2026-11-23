@@ -39,6 +39,8 @@ def write_sources(tmp_path: Path) -> Path:
         rows.append(stage("AAA", 2025, month, "SBFZ", "NORDESTE", "SBGR", "SUDESTE", 50, 4))
     rows.append(stage("BBB", 2025, 1, "SBRF", "NORDESTE", "SBFZ", "NORDESTE", 30, 1))
     rows.append(stage("CCC", 2025, 2, "SBGR", "SUDESTE", "SBRF", "NORDESTE", 20, 1))
+    # Flies only outside the Jan-Mar window: window fields must be 0, never null.
+    rows.append(stage("DDD", 2025, 11, "SBSV", "NORDESTE", "SBGR", "SUDESTE", 40, 1))
     # 2026: partial (Jan-Mar) -> comparison window is months 1-3, weekly minimum ceil(52*3/12)=13.
     for month in (1, 2, 3):
         rows.append(stage("AAA", 2026, month, "SBFZ", "NORDESTE", "SBGR", "SUDESTE", 60, 5))
@@ -84,7 +86,7 @@ def test_window_follows_latest_year(exported: Path) -> None:
 
 def test_national_totals_and_window(exported: Path) -> None:
     by_year = {row["year"]: row for row in load(exported, "national")}
-    assert by_year[2025]["passengers"] == 12 * 50 + 30 + 20
+    assert by_year[2025]["passengers"] == 12 * 50 + 30 + 20 + 40
     assert by_year[2025]["windowPassengers"] == 3 * 50 + 30 + 20  # Jan-Mar only
     assert by_year[2026]["passengers"] == 3 * 60 + 10  # noise rows excluded
     assert by_year[2025]["seatsPerDeparture"] == 100.0
@@ -99,12 +101,13 @@ def test_northeast_destinations_and_airports(exported: Path) -> None:
         (r["year"], r["destinationRegion"]): r["passengers"]
         for r in load(exported, "ne-destinations")
     }
-    assert dest[(2025, "SUDESTE")] == 600
+    assert dest[(2025, "SUDESTE")] == 600 + 40
     assert dest[(2025, "NORDESTE")] == 30
     airports = {(r["year"], r["airport"]): r for r in load(exported, "ne-airport-years")}
     assert airports[(2025, "SBFZ")]["passengers"] == 600
     assert airports[(2025, "SBFZ")]["windowPassengers"] == 150
     assert (2025, "SBGR") not in airports  # origin outside the Northeast
+    assert airports[(2025, "SBSV")]["windowPassengers"] == 0
 
 
 def test_hub_destinations_use_weekly_threshold(exported: Path) -> None:
@@ -124,8 +127,8 @@ def test_monthly_includes_both_directions(exported: Path) -> None:
 
 def test_airline_concentration(exported: Path) -> None:
     by_year = {row["year"]: row for row in load(exported, "airline-concentration")}
-    assert by_year[2025]["airlines"] == 3
-    assert by_year[2025]["top3Share"] == 1.0
+    assert by_year[2025]["airlines"] == 4
+    assert by_year[2025]["top3Share"] == round((600 + 40 + 30) / 690, 4)
     assert by_year[2026]["airlines"] == 1
     assert by_year[2026]["hhi"] == 10000.0
 
@@ -183,3 +186,20 @@ def test_refuses_when_routes_disagree(tmp_path: Path) -> None:
 def test_missing_source(tmp_path: Path) -> None:
     with pytest.raises(SystemExit, match="Missing source file"):
         build_dashboard(tmp_path, tmp_path / "out")
+
+
+def test_load_factor_above_capacity_is_nulled_and_reported(tmp_path: Path) -> None:
+    write_sources(tmp_path)
+    impossible = (
+        "EEE;2025;5;SBFZ;NORDESTE;SBGR;SUDESTE;DOMÉSTICA;REGULAR;10;0;1;100;1000;99999999;1000"
+    )
+    stats = tmp_path / "Dados_Estatisticos.csv"
+    stats.write_text(stats.read_text(encoding="utf-8") + impossible + "\n", encoding="utf-8")
+    out_dir = tmp_path / "public" / "data"
+    build_dashboard(tmp_path, out_dir)
+    route_2025 = next(r for r in load(out_dir, "map-routes") if r["year"] == 2025)
+    assert route_2025["loadFactor"] is None
+    assert "sourceLoadFactor" not in route_2025
+    index = json.loads((out_dir / "dashboard" / "index.json").read_text(encoding="utf-8"))
+    issues = index["sourceIssues"]["loadFactorAboveCapacity"]
+    assert [(i["year"], i["a"], i["b"]) for i in issues] == [(2025, "SBFZ", "SBGR")]
