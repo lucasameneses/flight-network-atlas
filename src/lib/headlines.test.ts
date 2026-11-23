@@ -22,5 +22,7 @@ describe('computeHeadlines on the committed exports', () => {
     expect(Math.round(headlines.fortalezaChange ?? 0)).toBe(-13);
     expect(headlines.top3Share).toBeCloseTo(0.998, 3);
     expect(headlines.peakMonths).toEqual([1, 7, 12]);
+    expect(headlines.busiestNeToSaoPaulo?.minLoadFactor).toBeCloseTo(84.9, 1);
+    expect(headlines.busiestNeToSaoPaulo?.minStageKm).toBeGreaterThanOrEqual(1400);
   });
 });

@@ -1,0 +1,83 @@
+import { useEffect, useRef, useState } from 'react';
+import type { TopLevelSpec } from 'vega-lite';
+import type { View } from 'vega';
+
+type Signals = Record<string, string | number>;
+
+type Props = {
+  spec: TopLevelSpec;
+  signals: Signals; // pushed into the view without re-embedding
+  label: string; // accessible description of the chart
+  onSelect?: (name: string, value: unknown) => void; // Vega selection params to listen to
+  selections?: string[];
+};
+
+const LOCALE = {
+  decimal: ',',
+  thousands: '.',
+  grouping: [3],
+  currency: ['R$', ''] as [string, string],
+};
+
+/** Vega-Embed owns its container. The spec embeds once; filter changes travel as signals. */
+export function VegaChart({ spec, signals, label, onSelect, selections = [] }: Props) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<View | null>(null);
+  const signalsRef = useRef(signals);
+  const onSelectRef = useRef(onSelect);
+  const [error, setError] = useState<string | null>(null);
+  signalsRef.current = signals;
+  onSelectRef.current = onSelect;
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+    let disposed = false;
+    let finalize: (() => void) | undefined;
+    // Vega is loaded on demand so the first paint does not wait for it.
+    void import('vega-embed')
+      .then(({ default: embed }) =>
+        embed(element, spec, { actions: false, renderer: 'svg', formatLocale: LOCALE }),
+      )
+      .then((result) => {
+        if (disposed) {
+          result.finalize();
+          return;
+        }
+        finalize = result.finalize;
+        viewRef.current = result.view;
+        for (const [name, value] of Object.entries(signalsRef.current))
+          result.view.signal(name, value);
+        for (const name of selections) {
+          result.view.addSignalListener(name, (_, value) => onSelectRef.current?.(name, value));
+        }
+        void result.view.runAsync();
+      })
+      .catch((cause: unknown) => {
+        if (!disposed)
+          setError(cause instanceof Error ? cause.message : 'Falha ao desenhar o gráfico.');
+      });
+    return () => {
+      disposed = true;
+      viewRef.current = null;
+      finalize?.();
+    };
+    // Only spec identity re-embeds; selections are a static list per chart.
+  }, [spec]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    for (const [name, value] of Object.entries(signals)) view.signal(name, value);
+    void view.runAsync();
+  }, [signals]);
+
+  if (error) {
+    return (
+      <p className="status status-error" role="alert">
+        Gráfico indisponível: {error}
+      </p>
+    );
+  }
+  return <div ref={containerRef} className="vega-chart" role="img" aria-label={label} />;
+}

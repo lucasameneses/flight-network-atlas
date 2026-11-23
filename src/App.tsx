@@ -1,6 +1,26 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { ChartSlot, QuestionSection } from './components/QuestionSection';
 import { DirectionSign, LocationSign } from './components/Signs';
+import {
+  airportChange,
+  cityName,
+  destinationShares,
+  growthIndex,
+  hubSeries,
+  monthlySeries,
+  scatterRoutes,
+  top3Series,
+} from './charts/chartData';
+import {
+  calendarSpec,
+  changeSpec,
+  destinationSpec,
+  growthSpec,
+  hubSpec,
+  scatterSpec,
+  top3Spec,
+} from './charts/specs';
+import { VegaChart } from './charts/VegaChart';
 import { computeHeadlines } from './lib/headlines';
 import {
   formatMultiplier,
@@ -76,6 +96,41 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
   }, [airport, dashboard.airports]);
   const southeast = headlines.southeastShare(year);
   const window = windowLabel(headlines.windowMonths);
+  const { firstYear, lastYear } = explorer;
+  const changeFrom = 2019;
+  const airportsByIcao = useMemo(
+    () => new Map(dashboard.airports.map((item) => [item.icao, item])),
+    [dashboard.airports],
+  );
+  // Specs are built once per dataset; year and airport travel as Vega signals.
+  const specs = useMemo(() => {
+    const start = headlines.completeYear;
+    return {
+      growth: growthSpec(growthIndex(dashboard), start, firstYear, lastYear),
+      destination: destinationSpec(destinationShares(dashboard), start, firstYear, lastYear),
+      hubs: hubSpec(hubSeries(dashboard), start, firstYear, lastYear),
+      change: changeSpec(
+        airportChange(dashboard, airportsByIcao, changeFrom, headlines.completeYear),
+        start,
+        changeFrom,
+        headlines.completeYear,
+      ),
+      top3: top3Spec(top3Series(dashboard), start, firstYear, lastYear),
+      calendar: calendarSpec(monthlySeries(dashboard), start, lastYear - firstYear + 1, lastYear),
+      scatter: scatterSpec(scatterRoutes(dashboard, airportsByIcao), start),
+    };
+  }, [dashboard, airportsByIcao, headlines.completeYear, firstYear, lastYear]);
+  const signals = useMemo(() => ({ year, ap: airport }), [year, airport]);
+  const setYear = explorer.setYear;
+  const onCalendarPick = useCallback(
+    (_: string, value: unknown) => {
+      const picked = (value as { year?: number[] } | null)?.year?.[0];
+      if (picked) setYear(picked);
+    },
+    [setYear],
+  );
+  const selectedName = airport === ALL_AIRPORTS ? null : cityName(airport, airportsByIcao);
+  const busiest = headlines.busiestNeToSaoPaulo;
 
   return (
     <main>
@@ -121,7 +176,11 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
           figure={formatMultiplier(headlines.passengerGrowth)}
           figureCaption={`passageiros · rotas semanais ${Math.round(headlines.weeklyRoutesIndex)}`}
         >
-          <ChartSlot label="Linha índice 2000 = 100" />
+          <VegaChart
+            spec={specs.growth}
+            signals={signals}
+            label={`Linha de ${firstYear} a ${lastYear}: passageiros crescem ${formatMultiplier(headlines.passengerGrowth)}, rotas semanais ficam no índice ${Math.round(headlines.weeklyRoutesIndex)}.`}
+          />
         </QuestionSection>
 
         <QuestionSection
@@ -140,7 +199,11 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
               onSelectAirport={explorer.toggleAirport}
               label={`Mapa das maiores rotas de ${year}. Clique num aeroporto para filtrar as visões.`}
             />
-            <ChartSlot label="Barras 100% por destino" />
+            <VegaChart
+              spec={specs.destination}
+              signals={signals}
+              label="Barras por ano com a parcela de quem embarca no Nordeste e desce no Sudeste, no próprio Nordeste ou em outras regiões."
+            />
           </div>
         </QuestionSection>
 
@@ -156,8 +219,16 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
           }
         >
           <div className="two-up">
-            <ChartSlot label="Embarques por capital" />
-            <ChartSlot label="Variação por aeroporto" />
+            <VegaChart
+              spec={specs.hubs}
+              signals={signals}
+              label="Linhas de embarques por ano em Recife, Salvador e Fortaleza."
+            />
+            <VegaChart
+              spec={specs.change}
+              signals={signals}
+              label={`Variação dos embarques de ${changeFrom} a ${headlines.completeYear} por aeroporto do Nordeste${selectedName ? `; destaque para ${selectedName}` : ''}.`}
+            />
           </div>
         </QuestionSection>
 
@@ -168,7 +239,11 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
           figure="3"
           figureCaption={`fazem ${formatPercent(headlines.top3Share, 1)}`}
         >
-          <ChartSlot label="Parcela das 3 maiores" />
+          <VegaChart
+            spec={specs.top3}
+            signals={signals}
+            label="Barras por ano com a parcela dos passageiros das três maiores companhias."
+          />
         </QuestionSection>
 
         <QuestionSection
@@ -178,17 +253,31 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
           figure={headlines.peakMonths.map(monthInitial).join(' · ')}
           figureCaption="picos todo ano"
         >
-          <ChartSlot label="Calendário mês × ano" />
+          <VegaChart
+            spec={specs.calendar}
+            signals={signals}
+            selections={['pickYear']}
+            onSelect={onCalendarPick}
+            label="Calendário com passageiros por mês e ano no Nordeste; clique numa linha para escolher o ano."
+          />
         </QuestionSection>
 
         <QuestionSection
           id="p6"
           kicker="P1 · P2 · scatter"
           question="As rotas do Nordeste são longas e cheias?"
-          figure="—"
-          figureCaption="ocupação × distância"
+          figure={busiest ? `${Math.floor(busiest.minLoadFactor)}%+` : '—'}
+          figureCaption={
+            busiest
+              ? `ocupação · +${new Intl.NumberFormat('pt-BR').format(Math.floor(busiest.minStageKm / 100) * 100)} km`
+              : 'ocupação × distância'
+          }
         >
-          <ChartSlot label="Scatter de rotas" />
+          <VegaChart
+            spec={specs.scatter}
+            signals={signals}
+            label="Dispersão das maiores rotas do ano: distância da etapa no eixo horizontal, ocupação no vertical; em amarelo, Nordeste para São Paulo."
+          />
         </QuestionSection>
       </section>
 

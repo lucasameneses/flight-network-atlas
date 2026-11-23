@@ -1,4 +1,5 @@
 import type { Dashboard } from '../types/dashboard';
+import { routeTier } from './network';
 
 /** Headline figures shown beside each question, always derived from the loaded exports. */
 export type Headlines = {
@@ -12,6 +13,7 @@ export type Headlines = {
   fortalezaChange: number | null; // % change 2019 -> complete year
   top3Share: number; // top-3 airline share in the complete year (0-1)
   peakMonths: number[]; // three busiest calendar months on average
+  busiestNeToSaoPaulo: { minLoadFactor: number; minStageKm: number } | null; // top 5 NE↔SP routes
 };
 
 const firstYear = (years: number[]) => Math.min(...years);
@@ -63,7 +65,24 @@ export function computeHeadlines(dashboard: Dashboard): Headlines {
     .map((entry) => entry.month)
     .sort((a, b) => a - b);
 
+  const airportsByIcao = new Map(dashboard.airports.map((item) => [item.icao, item]));
+  const busiest = dashboard.mapRoutes
+    .filter((row) => row.year === completeYear && row.loadFactor !== null)
+    .filter((row) => {
+      const a = airportsByIcao.get(row.a);
+      const b = airportsByIcao.get(row.b);
+      return a && b && routeTier(a, b) === 2;
+    })
+    .sort((x, y) => y.passengers - x.passengers)
+    .slice(0, 5);
+
   return {
+    busiestNeToSaoPaulo: busiest.length
+      ? {
+          minLoadFactor: Math.min(...busiest.map((row) => row.loadFactor ?? 0)),
+          minStageKm: Math.min(...busiest.map((row) => row.stageKm)),
+        }
+      : null,
     latestYear,
     completeYear,
     windowMonths: window.months,
