@@ -46,7 +46,11 @@ function sizeMarks(
     .selectAll<SVGCircleElement, Sized>('g.nodes circle')
     .attr('r', (d) => radius(d.passengers) / k)
     .attr('stroke-width', (d) => (d.icao === airport ? 3 : 1.5) / k);
-  view.selectAll<SVGTextElement, Sized>('g.labels text').attr('font-size', 15 / k);
+  // Names keep a real font size and are scaled as shapes: browsers distort tiny fonts.
+  view.selectAll<SVGTextElement, Sized>('g.labels text').attr('transform', function () {
+    const [x, y] = [Number(this.getAttribute('x')), Number(this.getAttribute('y'))];
+    return `translate(${x} ${y}) scale(${1 / k}) translate(${-x} ${-y})`;
+  });
   placeLabels(view.selectAll<SVGTextElement, Sized>('g.labels text').nodes(), k, airport);
 }
 
@@ -79,7 +83,7 @@ function placeLabels(texts: SVGTextElement[], k: number, airport: string) {
       continue;
     }
     node.style.display = ''; // a hidden text measures zero
-    const width = node.getComputedTextLength();
+    const width = node.getComputedTextLength() / k;
     const off = (radius(d.passengers) + 4) / k;
     // [left, top] of the name: right, left, above, below, then the four corners.
     const spots = [
@@ -98,8 +102,9 @@ function placeLabels(texts: SVGTextElement[], k: number, airport: string) {
     node.style.display = free ? '' : 'none';
     if (!free) continue;
     taken.push(free);
-    node.setAttribute('dx', String(free[0] - x));
-    node.setAttribute('dy', String(free[1] + height * 0.82 - y));
+    // dx and dy live inside the scaled text, hence the factor.
+    node.setAttribute('dx', String((free[0] - x) * k));
+    node.setAttribute('dy', String((free[1] + height * 0.82 - y) * k));
   }
 }
 
@@ -280,7 +285,7 @@ export function RouteMap({
       .attr('fill', COLORS.paper)
       .attr('font-family', "'Barlow Condensed', 'Arial Narrow', sans-serif")
       .attr('font-weight', 700)
-      .attr('font-size', 15 / k)
+      .attr('font-size', 15)
       .attr('pointer-events', 'none')
       .attr('data-extra', (d) => (MAIN.has(d.icao) || topNodes.has(d.icao) ? null : 'true'))
       .text((d) => shortName(d.icao, airports).toUpperCase());
