@@ -1,8 +1,8 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ChartSlot, QuestionSection } from './components/QuestionSection';
-import { DataTable } from './components/DataTable';
 import { Downloads } from './components/Downloads';
 import { Legend } from './components/Legend';
+import { SectionDots } from './components/SectionDots';
 import type { LegendItem } from './components/Legend';
 import { DirectionSign, LocationSign } from './components/Signs';
 import {
@@ -21,27 +21,17 @@ import {
   destinationSpec,
   growthSpec,
   hubSpec,
-  scatterSpec,
+  routesSpec,
   top3Spec,
 } from './charts/specs';
 import { THEME } from './charts/specs';
-import {
-  calendarTable,
-  changeTable,
-  destinationTable,
-  growthTable,
-  hubTable,
-  mapTable,
-  scatterTable,
-  top3Table,
-} from './charts/tables';
 import { VegaChart } from './charts/VegaChart';
 import { computeHeadlines } from './lib/headlines';
 import {
   formatMultiplier,
   formatPercent,
   formatSigned,
-  monthInitial,
+  monthLabel,
   windowLabel,
 } from './lib/format';
 import { RouteMap } from './map/RouteMap';
@@ -74,11 +64,21 @@ const AIRPORT_OPTIONS = [
   { icao: 'SBMO', label: 'Maceió' },
 ];
 
+const DOTS = [
+  { id: 'capa', label: 'Capa' },
+  { id: 'p2', label: 'Para onde vai quem embarca?' },
+  { id: 'p1', label: 'Mais rotas ou aviões mais cheios?' },
+  { id: 'p3', label: 'Quem virou a porta de entrada?' },
+  { id: 'p4', label: 'Quantas companhias?' },
+  { id: 'p5', label: 'Quando o Nordeste voa?' },
+  { id: 'p6', label: 'Rotas longas e cheias?' },
+] as const;
+
 export default function App() {
   const state = useDashboard();
   return (
     <div className="page">
-      <header className="hero">
+      <header className="hero" id="capa">
         <div className="hero-text">
           <LocationSign>Flight Network Atlas</LocationSign>
           <h1>Para onde voa o Nordeste?</h1>
@@ -120,6 +120,38 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
     lastYear: Math.max(...years),
   });
   const { year, airport } = explorer;
+  // The first question screen plays the years once by itself (not under reduced motion).
+  const autoplayed = useRef(false);
+  const looping = useRef(false);
+  const { togglePlay, setYear: restart, firstYear: seriesStart } = explorer;
+  useEffect(() => {
+    const first = document.getElementById('p2');
+    if (!first || globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting || autoplayed.current) return;
+        autoplayed.current = true;
+        looping.current = true;
+        restart(seriesStart);
+        togglePlay();
+      },
+      { threshold: 0.35 },
+    );
+    observer.observe(first);
+    return () => observer.disconnect();
+  }, [togglePlay, restart, seriesStart]);
+
+  // Once the years have played to the end, they start again, until the reader takes over.
+  const { playing, year: shownYear, lastYear: seriesEnd } = explorer;
+  useEffect(() => {
+    if (!looping.current || playing || shownYear < seriesEnd) return;
+    const timer = setTimeout(() => {
+      if (!looping.current) return;
+      restart(seriesStart);
+      togglePlay();
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [playing, shownYear, seriesEnd, seriesStart, restart, togglePlay]);
   const airportOptions = useMemo(() => {
     if (AIRPORT_OPTIONS.some((option) => option.icao === airport)) return AIRPORT_OPTIONS;
     const picked = dashboard.airports.find((item) => item.icao === airport);
@@ -148,46 +180,55 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
       ),
       top3: top3Spec(top3Series(dashboard), start, firstYear, lastYear),
       calendar: calendarSpec(monthlySeries(dashboard), start, lastYear - firstYear + 1, lastYear),
-      scatter: scatterSpec(scatterRoutes(dashboard, airportsByIcao), start),
+      routes: routesSpec(scatterRoutes(dashboard, airportsByIcao), start),
     };
   }, [dashboard, airportsByIcao, headlines.completeYear, firstYear, lastYear]);
   const signals = useMemo(() => ({ year, ap: airport }), [year, airport]);
-  const setYear = explorer.setYear;
+  // Any choice by the reader (a chart, the map, a control) ends the automatic loop.
+  const { setYear: pickYear, toggleAirport, setAirport } = explorer;
+  const byReader = useCallback(
+    <A extends unknown[]>(action: (...args: A) => void) =>
+      (...args: A) => {
+        looping.current = false;
+        action(...args);
+      },
+    [],
+  );
+  const chooseYear = useMemo(() => byReader(pickYear), [byReader, pickYear]);
+  const chooseAirport = useMemo(() => byReader(toggleAirport), [byReader, toggleAirport]);
   const onCalendarPick = useCallback(
     (_: string, value: unknown) => {
       const picked = (value as { year?: number[] } | null)?.year?.[0];
-      if (picked) setYear(picked);
+      if (picked) chooseYear(picked);
     },
-    [setYear],
+    [chooseYear],
+  );
+  const onYearBar = useCallback(
+    (datum: Record<string, unknown>) => {
+      const picked = Number(datum.year);
+      if (Number.isInteger(picked)) chooseYear(picked);
+    },
+    [chooseYear],
+  );
+  const onAirportBar = useCallback(
+    (datum: Record<string, unknown>) => {
+      if (typeof datum.icao === 'string') chooseAirport(datum.icao);
+    },
+    [chooseAirport],
   );
   const selectedName = airport === ALL_AIRPORTS ? null : cityName(airport, airportsByIcao);
-  // Alternative tables: series tables once per dataset, year-specific ones follow the filter.
-  const tables = useMemo(
-    () => ({
-      growth: growthTable(dashboard, window),
-      destination: destinationTable(dashboard),
-      hubs: hubTable(dashboard, window),
-      change: changeTable(dashboard, airportsByIcao, changeFrom, headlines.completeYear),
-      top3: top3Table(dashboard),
-      calendar: calendarTable(dashboard),
-    }),
-    [dashboard, airportsByIcao, window, headlines.completeYear],
-  );
-  const yearTables = useMemo(
-    () => ({
-      map: mapTable(dashboard, airportsByIcao, year),
-      scatter: scatterTable(dashboard, airportsByIcao, year),
-    }),
-    [dashboard, airportsByIcao, year],
-  );
   const busiest = headlines.busiestNeToSaoPaulo;
 
   return (
     <main>
+      <SectionDots items={DOTS} />
       <section id="perguntas" className="questions" aria-label="Perguntas">
         <div className="controls" role="group" aria-label="Filtros">
-          <label htmlFor="year">
+          <label htmlFor="year" className="timeline">
             Ano
+            <span className="timeline-end" aria-hidden="true">
+              {explorer.firstYear}
+            </span>
             <input
               id="year"
               type="range"
@@ -195,11 +236,18 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
               max={explorer.lastYear}
               step={1}
               value={year}
-              onChange={(event) => explorer.setYear(Number(event.target.value))}
+              onChange={(event) => chooseYear(Number(event.target.value))}
             />
+            <span className="timeline-end" aria-hidden="true">
+              {explorer.lastYear}
+            </span>
             <output htmlFor="year">{year}</output>
           </label>
-          <button type="button" aria-pressed={explorer.playing} onClick={explorer.togglePlay}>
+          <button
+            type="button"
+            aria-pressed={explorer.playing}
+            onClick={byReader(explorer.togglePlay)}
+          >
             {explorer.playing ? '❚❚ Pausar' : '▶ Animar'}
           </button>
           <label htmlFor="airport">
@@ -207,7 +255,7 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
             <select
               id="airport"
               value={airport}
-              onChange={(event) => explorer.setAirport(event.target.value)}
+              onChange={(event) => byReader(setAirport)(event.target.value)}
             >
               {airportOptions.map((option) => (
                 <option key={option.icao} value={option.icao}>
@@ -220,53 +268,55 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
         </div>
 
         <QuestionSection
-          id="p1"
-          kicker="P1 · linha"
-          question="Mais rotas ou aviões mais cheios?"
-          figure={formatMultiplier(headlines.passengerGrowth)}
-          figureCaption={`passageiros · rotas semanais ${Math.round(headlines.weeklyRoutesIndex)}`}
-        >
-          <VegaChart
-            spec={specs.growth}
-            signals={signals}
-            label={`Linha de ${firstYear} a ${lastYear}: passageiros crescem ${formatMultiplier(headlines.passengerGrowth)}, rotas semanais ficam no índice ${Math.round(headlines.weeklyRoutesIndex)}.`}
-          />
-          <DataTable table={tables.growth} />
-        </QuestionSection>
-
-        <QuestionSection
           id="p2"
-          kicker="P2 · mapa · especial"
+          kicker="Principal 1 de 3"
           question="Para onde vai quem embarca no Nordeste?"
           figure={southeast === null ? '—' : formatPercent(southeast)}
           figureCaption={`desce no Sudeste · ${year}`}
+          howTo="No mapa, as linhas amarelas ligam o Nordeste a São Paulo. Clique num aeroporto para filtrar e use a linha do tempo para ver a rede mudar. Nas barras, cada ano soma 100% dos passageiros que embarcam no Nordeste."
+          scope="Mapa: responde ao ano e ao aeroporto. Barras: Nordeste inteiro; clique numa barra para escolher o ano."
         >
-          <div className="two-up legends">
+          <div className="screen screen-map">
             <Legend items={ROUTE_LEGEND} label="Legenda do mapa" />
-            <Legend items={DESTINATION_LEGEND} label="Legenda das barras" />
-          </div>
-          <div className="two-up">
             <RouteMap
               dashboard={dashboard}
               year={year}
               airport={airport}
               interactive
-              onSelectAirport={explorer.toggleAirport}
+              onSelectAirport={chooseAirport}
               label={`Mapa das maiores rotas de ${year}. Clique num aeroporto para filtrar as visões.`}
             />
+          </div>
+          <div className="screen">
+            <Legend items={DESTINATION_LEGEND} label="Legenda das barras" />
             <VegaChart
               spec={specs.destination}
               signals={signals}
-              label="Barras por ano com a parcela de quem embarca no Nordeste e desce no Sudeste, no próprio Nordeste ou em outras regiões."
+              onClick={onYearBar}
+              label="Barras por ano com a parcela de quem embarca no Nordeste e desce no Sudeste, no próprio Nordeste ou em outras regiões; clique numa barra para escolher o ano."
             />
           </div>
-          <DataTable table={yearTables.map} />
-          <DataTable table={tables.destination} />
         </QuestionSection>
-
+        <QuestionSection
+          id="p1"
+          kicker="Principal 2 de 3"
+          question="Mais rotas ou aviões mais cheios?"
+          figure={formatMultiplier(headlines.passengerGrowth)}
+          figureCaption={`passageiros · rotas semanais ${Math.round(headlines.weeklyRoutesIndex)}`}
+          howTo="Cada linha é um índice em que o primeiro ano vale 100. Se a de passageiros sobe e a de rotas fica reta, voamos mais pelas mesmas ligações."
+          scope="Dados do Brasil inteiro. O ano fica marcado; o aeroporto não muda este gráfico."
+        >
+          <div className="screen">
+            <VegaChart
+              spec={specs.growth}
+              signals={signals}
+              label={`Linha de ${firstYear} a ${lastYear}: passageiros crescem ${formatMultiplier(headlines.passengerGrowth)}, rotas semanais ficam no índice ${Math.round(headlines.weeklyRoutesIndex)}.`}
+            />
+          </div>
+        </QuestionSection>
         <QuestionSection
           id="p3"
-          kicker="P3 · linha + divergentes"
+          kicker="Principal 3 de 3"
           question="Quem virou a porta de entrada?"
           figure={headlines.gatewayAirport === 'SBRF' ? 'Recife' : headlines.gatewayAirport}
           figureCaption={
@@ -274,62 +324,73 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
               ? 'embarques nas capitais'
               : `Fortaleza ${formatSigned(headlines.fortalezaChange)} desde 2019`
           }
+          howTo="No primeiro gráfico, as linhas mostram os embarques por ano. No segundo, as barras mostram a variação desde 2019: para a esquerda, o aeroporto perdeu passageiros."
+          scope="Embarques nos aeroportos do Nordeste. O aeroporto escolhido fica em destaque; clique numa barra para escolher."
         >
-          <Legend items={HUB_LEGEND} label="Legenda das linhas" />
-          <div className="two-up">
+          <div className="screen">
+            <Legend items={HUB_LEGEND} label="Legenda das linhas" />
             <VegaChart
               spec={specs.hubs}
               signals={signals}
               label="Linhas de embarques por ano em Recife, Salvador e Fortaleza."
             />
+          </div>
+          <div className="screen">
+            <p className="caption">
+              Variação dos embarques de {changeFrom} a {headlines.completeYear} · {changeFrom} é o
+              último ano completo antes da pandemia · clique numa barra para filtrar
+            </p>
             <VegaChart
               spec={specs.change}
               signals={signals}
+              onClick={onAirportBar}
               label={`Variação dos embarques de ${changeFrom} a ${headlines.completeYear} por aeroporto do Nordeste${selectedName ? `; destaque para ${selectedName}` : ''}.`}
             />
           </div>
-          <DataTable table={tables.hubs} />
-          <DataTable table={tables.change} />
         </QuestionSection>
-
         <QuestionSection
           id="p4"
-          kicker="P4 · barras"
+          kicker="Específica 1 de 3"
           question="Quantas companhias decidem a malha?"
           figure="3"
           figureCaption={`fazem ${formatPercent(headlines.top3Share, 1)}`}
+          howTo="Cada barra é um ano. Quanto mais cheia, maior a parcela dos passageiros que voam nas três maiores companhias."
+          scope="Dados do Brasil inteiro. O ano fica marcado; o aeroporto não muda este gráfico."
         >
-          <VegaChart
-            spec={specs.top3}
-            signals={signals}
-            label="Barras por ano com a parcela dos passageiros das três maiores companhias."
-          />
-          <DataTable table={tables.top3} />
+          <div className="screen">
+            <VegaChart
+              spec={specs.top3}
+              signals={signals}
+              onClick={onYearBar}
+              label="Barras por ano com a parcela dos passageiros das três maiores companhias; clique numa barra para escolher o ano."
+            />
+          </div>
         </QuestionSection>
-
         <QuestionSection
           id="p5"
-          kicker="P5 · calendário · especial"
+          kicker="Específica 2 de 3"
           question="Quando o Nordeste voa?"
-          figure={headlines.peakMonths.map(monthInitial).join(' · ')}
-          figureCaption="picos todo ano"
+          figure={headlines.peakMonths.map(monthLabel).join(' · ')}
+          figureCaption="meses de pico, todo ano"
+          howTo="Cada linha é um ano e cada coluna, um mês. Quanto mais amarelo, mais passageiros. Clique numa linha para escolher o ano."
+          scope="Dados do Nordeste inteiro. O ano fica marcado; o aeroporto não muda este gráfico."
         >
-          <VegaChart
-            spec={specs.calendar}
-            signals={signals}
-            selections={['pickYear']}
-            onSelect={onCalendarPick}
-            label="Calendário com passageiros por mês e ano no Nordeste; clique numa linha para escolher o ano."
-          />
-          <p className="caption">
-            Mais escuro = menos passageiros · mais amarelo = mais passageiros
-          </p>
-          <DataTable table={tables.calendar} />
+          <div className="screen">
+            <VegaChart
+              spec={specs.calendar}
+              signals={signals}
+              selections={['pickYear']}
+              onSelect={onCalendarPick}
+              label="Calendário com passageiros por mês e ano no Nordeste; clique numa linha para escolher o ano."
+            />
+            <p className="caption">
+              Mais escuro = menos passageiros · mais amarelo = mais passageiros
+            </p>
+          </div>
         </QuestionSection>
-
         <QuestionSection
           id="p6"
-          kicker="P1 · P2 · scatter"
+          kicker="Específica 3 de 3"
           question="As rotas do Nordeste são longas e cheias?"
           figure={busiest ? `${Math.floor(busiest.minLoadFactor)}%+` : '—'}
           figureCaption={
@@ -337,17 +398,20 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
               ? `ocupação · +${new Intl.NumberFormat('pt-BR').format(Math.floor(busiest.minStageKm / 100) * 100)} km`
               : 'ocupação × distância'
           }
+          howTo="Cada barra é uma das maiores rotas do ano, da mais longa para a mais curta. O tamanho da barra é a ocupação dos assentos. Em amarelo, as rotas entre o Nordeste e São Paulo."
+          scope="As maiores rotas do ano. O aeroporto escolhido destaca as rotas dele."
         >
-          <Legend
-            items={ROUTE_LEGEND.map((item) => ({ ...item, shape: 'square' }))}
-            label="Legenda do scatter"
-          />
-          <VegaChart
-            spec={specs.scatter}
-            signals={signals}
-            label="Dispersão das maiores rotas do ano: distância da etapa no eixo horizontal, ocupação no vertical; em amarelo, Nordeste para São Paulo."
-          />
-          <DataTable table={yearTables.scatter} />
+          <div className="screen">
+            <Legend
+              items={ROUTE_LEGEND.map((item) => ({ ...item, shape: 'square' }))}
+              label="Legenda das barras"
+            />
+            <VegaChart
+              spec={specs.routes}
+              signals={signals}
+              label="Barras das maiores rotas do ano, da mais longa para a mais curta; o comprimento é a ocupação dos assentos e, em amarelo, as rotas entre o Nordeste e São Paulo."
+            />
+          </div>
         </QuestionSection>
       </section>
 

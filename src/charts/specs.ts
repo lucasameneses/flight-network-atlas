@@ -138,7 +138,7 @@ export function destinationSpec(
 ): TopLevelSpec {
   return {
     ...base(values, year, 320),
-    mark: { type: 'bar', stroke: THEME.sign, strokeWidth: 1 },
+    mark: { type: 'bar', stroke: THEME.sign, strokeWidth: 1, cursor: 'pointer' },
     encoding: {
       x: {
         field: 'year',
@@ -230,7 +230,7 @@ export function changeSpec(values: object[], year: number, from: number, to: num
     ...base(values, year, Math.max(220, values.length * 22)),
     layer: [
       {
-        mark: { type: 'bar', height: { band: 0.7 } },
+        mark: { type: 'bar', height: { band: 0.7 }, cursor: 'pointer' },
         encoding: {
           y: {
             field: 'name',
@@ -275,7 +275,7 @@ export function top3Spec(
     ...base(values, year, 260),
     layer: [
       {
-        mark: { type: 'bar', color: THEME.g1, width: { band: 0.78 } },
+        mark: { type: 'bar', color: THEME.g1, width: { band: 0.78 }, cursor: 'pointer' },
         encoding: {
           x: {
             field: 'year',
@@ -287,7 +287,7 @@ export function top3Spec(
         },
       },
       {
-        mark: { type: 'bar', width: { band: 0.78 } },
+        mark: { type: 'bar', width: { band: 0.78 }, cursor: 'pointer' },
         encoding: {
           x: { field: 'year', type: 'ordinal' },
           y: {
@@ -365,52 +365,70 @@ export function calendarSpec(
   } as TopLevelSpec;
 }
 
-export function scatterSpec(values: object[], year: number): TopLevelSpec {
+/** The year's largest routes, longest first: bar length is the load factor, color the tier. */
+export function routesSpec(values: object[], year: number): TopLevelSpec {
+  const color = {
+    condition: [
+      { test: 'datum.tier == 2', value: THEME.amber },
+      { test: 'datum.tier == 1', value: THEME.g3 },
+    ],
+    value: THEME.g2,
+  };
+  const x = {
+    field: 'loadFactor',
+    type: 'quantitative',
+    title: null,
+    scale: { domain: [0, 100] },
+    axis: { values: [0, 25, 50, 75, 100], labelExpr: "datum.value + '%'" },
+  };
   return {
-    ...base(values, year, 300),
+    ...base(values, year, 460),
     transform: [
       { filter: 'datum.year == year' },
+      {
+        window: [{ op: 'rank', as: 'rank' }],
+        sort: [{ field: 'passengers', order: 'descending' }],
+      },
+      { filter: 'datum.rank <= 20' },
       { calculate: `ap == '${ALL_AIRPORTS}' || datum.a == ap || datum.b == ap`, as: 'hit' },
+      {
+        calculate: "datum.short + ' · ' + round(datum.stageKm) + ' km'",
+        as: 'name',
+      },
+      { calculate: "round(datum.loadFactor) + '%'", as: 'pct' },
     ],
-    mark: { type: 'circle', stroke: THEME.sign, strokeWidth: 1 },
     encoding: {
-      x: {
-        field: 'stageKm',
-        type: 'quantitative',
+      y: {
+        field: 'name',
+        type: 'nominal',
         title: null,
-        scale: { domain: [0, 3000] },
-        axis: {
-          values: [0, 1000, 2000, 3000],
-          labelExpr: "datum.value == 0 ? '0' : format(datum.value, ',') + ' km'",
+        sort: { field: 'stageKm', order: 'descending' },
+        axis: { labelLimit: 280, ticks: false, domain: false },
+      },
+    },
+    layer: [
+      {
+        mark: { type: 'bar', height: { band: 0.72 } },
+        encoding: {
+          x,
+          color,
+          opacity: { condition: { test: 'datum.hit', value: 1 }, value: 0.18 },
+          tooltip: [
+            { field: 'label', title: 'Rota' },
+            { field: 'stageKm', title: 'Distância (km)', format: ',.0f' },
+            { field: 'loadFactor', title: 'Ocupação (%)', format: '.1f' },
+            { field: 'passengers', title: 'Passageiros', format: ',.0f' },
+          ],
         },
       },
-      y: {
-        field: 'loadFactor',
-        type: 'quantitative',
-        title: null,
-        scale: { domain: [40, 100] },
-        axis: { values: [40, 60, 80, 100], labelExpr: "datum.value + '%'" },
+      {
+        mark: { type: 'text', align: 'right', dx: -6, color: THEME.sign, fontWeight: 700 },
+        encoding: {
+          x,
+          text: { field: 'pct' },
+          opacity: { condition: { test: 'datum.hit', value: 1 }, value: 0 },
+        },
       },
-      size: {
-        field: 'passengers',
-        type: 'quantitative',
-        scale: { domain: [0, 3_500_000], range: [20, 700] },
-      },
-      order: { field: 'tier' },
-      color: {
-        condition: [
-          { test: 'datum.tier == 2', value: THEME.amber },
-          { test: 'datum.tier == 1', value: THEME.g3 },
-        ],
-        value: THEME.g2,
-      },
-      opacity: { condition: { test: 'datum.hit', value: 0.92 }, value: 0.12 },
-      tooltip: [
-        { field: 'label', title: 'Rota' },
-        { field: 'stageKm', title: 'Distância (km)', format: ',.0f' },
-        { field: 'loadFactor', title: 'Ocupação (%)', format: '.1f' },
-        { field: 'passengers', title: 'Passageiros', format: ',.0f' },
-      ],
-    },
+    ],
   } as TopLevelSpec;
 }

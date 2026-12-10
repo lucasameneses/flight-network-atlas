@@ -4,7 +4,7 @@ import { feature } from 'topojson-client';
 import type { FeatureCollection } from 'geojson';
 import type { GeometryCollection } from 'topojson-specification';
 import { ALL_AIRPORTS } from '../state/explorer';
-import { networkForYear, touches } from '../lib/network';
+import { networkForYear, touches, visibleRoutes } from '../lib/network';
 import type { Airport } from '../types/data';
 import type { Dashboard } from '../types/dashboard';
 
@@ -65,17 +65,19 @@ export function RouteMap({
       ),
     [states],
   );
-  const network = useMemo(
-    () => networkForYear(dashboard.mapRoutes, airports, year),
-    [dashboard.mapRoutes, airports, year],
-  );
+  const network = useMemo(() => {
+    const full = networkForYear(dashboard.mapRoutes, airports, year);
+    const routes = visibleRoutes(full.routes, airport === ALL_AIRPORTS ? null : airport);
+    const ends = new Set(routes.flatMap((route) => [route.a, route.b]));
+    return { routes, nodes: full.nodes.filter((node) => ends.has(node.icao)) };
+  }, [dashboard.mapRoutes, airports, year, airport]);
 
   useEffect(() => {
     const svg = d3.select(svgRef.current);
     if (!svgRef.current) return;
     const path = d3.geoPath(projection);
     const point = (item: Airport) => projection([item.longitude, item.latitude]) ?? [0, 0];
-    const width = d3.scaleSqrt().domain([0, 3_500_000]).range([0.6, 9]);
+    const width = d3.scaleSqrt().domain([0, 3_500_000]).range([0.5, 4]);
     const radius = d3.scaleSqrt().domain([0, 30_000_000]).range([2, 14]);
     const selected = airport !== ALL_AIRPORTS;
 
@@ -94,7 +96,7 @@ export function RouteMap({
 
     const routeOpacity = (tier: number, hit: boolean) => {
       if (selected) return hit ? 0.95 : 0.08;
-      return tier > 0 ? 0.95 : 0.45;
+      return tier > 0 ? 0.95 : 0.4;
     };
     svg
       .selectAll('g.routes')

@@ -56,3 +56,22 @@ export function networkForYear(
 }
 
 export const touches = (route: MapRoute, icao: string) => route.a === icao || route.b === icao;
+
+/** How many routes of each tier the map draws; the rest stay in the totals but off the map. */
+export const MAP_ROUTE_LIMITS: Record<RouteTier, number> = { 2: 20, 1: 14, 0: 10 };
+
+/**
+ * The routes worth drawing: the largest of each tier (the answer, yellow, first), plus every
+ * route of the selected airport so choosing one never shows an empty map. Order is kept.
+ */
+export function visibleRoutes(routes: MapRoute[], airport: string | null): MapRoute[] {
+  const ranked = new Map<RouteTier, MapRoute[]>();
+  for (const route of routes) ranked.set(route.tier, [...(ranked.get(route.tier) ?? []), route]);
+  const keep = new Set<MapRoute>();
+  for (const [tier, list] of ranked)
+    [...list]
+      .sort((x, y) => y.passengers - x.passengers)
+      .slice(0, MAP_ROUTE_LIMITS[tier])
+      .forEach((route) => keep.add(route));
+  return routes.filter((route) => keep.has(route) || (airport !== null && touches(route, airport)));
+}

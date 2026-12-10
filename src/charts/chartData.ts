@@ -31,6 +31,29 @@ export const CITY: Record<string, string> = {
 export const cityName = (icao: string, airports: Map<string, Airport>) =>
   CITY[icao] ?? airports.get(icao)?.name ?? icao;
 
+/** Short names for axis labels: the register's official names are too long to read in a list. */
+const SHORT: Record<string, string> = {
+  ...CITY,
+  SBGR: 'Guarulhos',
+  SBSP: 'Congonhas',
+  SBKP: 'Viracopos',
+  SBGL: 'Galeão',
+  SBRJ: 'Santos Dumont',
+  SBBR: 'Brasília',
+  SBCF: 'Confins',
+  SBPA: 'Porto Alegre',
+  SBCT: 'Curitiba',
+  SBGO: 'Goiânia',
+  SBBE: 'Belém',
+  SBEG: 'Manaus',
+  SBVT: 'Vitória',
+  SBFL: 'Florianópolis',
+  SBCY: 'Cuiabá',
+};
+
+export const shortName = (icao: string, airports: Map<string, Airport>) =>
+  SHORT[icao] ?? airports.get(icao)?.name.split(' - ')[0].split('/').pop() ?? icao;
+
 /** P1: window passengers and weekly routes indexed to the first year (= 100). */
 export function growthIndex(dashboard: Dashboard) {
   const rows = [...dashboard.national].sort((a, b) => a.year - b.year);
@@ -149,6 +172,7 @@ export function scatterRoutes(dashboard: Dashboard, airports: Map<string, Airpor
         a: row.a,
         b: row.b,
         label: `${cityName(row.a, airports)} – ${cityName(row.b, airports)}`,
+        short: `${shortName(row.a, airports)} – ${shortName(row.b, airports)}`,
         passengers: row.passengers,
         loadFactor: row.loadFactor,
         stageKm: row.stageKm,

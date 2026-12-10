@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer } from 'react';
 
 export const ALL_AIRPORTS = 'ALL';
-export const PLAY_STEP_MS = 650;
+export const PLAY_STEP_MS = 1600;
 
 export type ExplorerState = {
   year: number;
