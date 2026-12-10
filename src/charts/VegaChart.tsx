@@ -38,10 +38,14 @@ export function VegaChart({ spec, signals, label, onSelect, selections = [], onC
     if (!element) return;
     let disposed = false;
     let finalize: (() => void) | undefined;
+    // One host per embed: StrictMode runs this twice, and finalizing the stale view
+    // must not strip the click listeners of the live one.
+    const host = element.appendChild(document.createElement('div'));
+    host.style.width = '100%';
     // Vega is loaded on demand so the first paint does not wait for it.
     void import('vega-embed')
       .then(({ default: embed }) =>
-        embed(element, spec, { actions: false, renderer: 'svg', formatLocale: LOCALE }),
+        embed(host, spec, { actions: false, renderer: 'svg', formatLocale: LOCALE }),
       )
       .then((result) => {
         if (disposed) {
@@ -69,6 +73,7 @@ export function VegaChart({ spec, signals, label, onSelect, selections = [], onC
       disposed = true;
       viewRef.current = null;
       finalize?.();
+      host.remove();
     };
     // Only spec identity re-embeds; selections are a static list per chart.
   }, [spec]);

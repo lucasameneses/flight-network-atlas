@@ -14,6 +14,7 @@ import {
   monthlySeries,
   scatterRoutes,
   top3Series,
+  airlineSlices,
 } from './charts/chartData';
 import {
   calendarSpec,
@@ -23,6 +24,7 @@ import {
   hubSpec,
   routesSpec,
   top3Spec,
+  airlineDonutSpec,
 } from './charts/specs';
 import { THEME } from './charts/specs';
 import { VegaChart } from './charts/VegaChart';
@@ -211,6 +213,7 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
         headlines.completeYear,
       ),
       top3: top3Spec(top3Series(dashboard), start, firstYear, lastYear),
+      airlineDonut: airlineDonutSpec(airlineSlices(dashboard), start),
       calendar: calendarSpec(monthlySeries(dashboard), start, lastYear - firstYear + 1, lastYear),
       routes: routesSpec(scatterRoutes(dashboard, airportsByIcao), start),
     };
@@ -435,7 +438,7 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
           question="Quantas companhias decidem a malha?"
           figure="3"
           figureCaption={`fazem ${formatPercent(headlines.top3Share, 1)}`}
-          howTo="Quanto mais cheia a barra, mais passageiros do Brasil nas três maiores companhias."
+          howTo="Nas barras, a parcela dos passageiros do Brasil nas três maiores companhias; na rosca, quanto cabe a cada uma no ano escolhido."
         >
           <div className="screen">
             <VegaChart
@@ -443,6 +446,14 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
               signals={signals}
               onClick={onYearBar}
               label="Barras por ano com a parcela dos passageiros das três maiores companhias; clique numa barra para escolher o ano."
+            />
+          </div>
+          <div className="screen">
+            <p className="caption">Quem são as três maiores em {year}</p>
+            <VegaChart
+              spec={specs.airlineDonut}
+              signals={signals}
+              label={`Rosca com a parcela dos passageiros de cada uma das três maiores companhias e das demais em ${year}.`}
             />
           </div>
         </QuestionSection>

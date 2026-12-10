@@ -30,6 +30,7 @@
     "loadFactor": "100 * RPK / ASK; null when the source reports RPK above ASK",
     "stageKm": "Flown distance / departures",
     "top3Share": "Passenger share of the three largest airlines of each year",
+    "top": "The three largest airlines of each year (ANAC code and passenger share)",
     "hhi": "Herfindahl-Hirschman index over airline passenger shares (0-10000)",
     "mapRoutes": "Top 160 undirected routes per year with both endpoints in the public register"
   },
@@ -315,13 +316,14 @@
         "year",
         "airlines",
         "top3Share",
-        "hhi"
+        "hhi",
+        "top"
       ],
       "years": [
         2000,
         2026
       ],
-      "jsonBytes": 1605
+      "jsonBytes": 4484
     },
     {
       "id": "map-routes",

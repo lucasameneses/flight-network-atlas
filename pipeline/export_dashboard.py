@@ -202,6 +202,8 @@ def airline_concentration(con: duckdb.DuckDBPyConnection) -> list[dict[str, Any]
         select year,
                count(*) as airlines,
                round(sum(p) filter (where rk <= 3) / max(total), 4) as top3Share,
+               list(struct_pack(airline := airline, share := round(p / total, 4)) order by rk)
+                   filter (where rk <= 3) as top,
                round(sum(power(100 * p / total, 2)), 1) as hhi
         from r group by year order by year
         """,
@@ -421,6 +423,7 @@ def build_dashboard(
             "loadFactor": "100 * RPK / ASK; null when the source reports RPK above ASK",
             "stageKm": "Flown distance / departures",
             "top3Share": "Passenger share of the three largest airlines of each year",
+            "top": "The three largest airlines of each year (ANAC code and passenger share)",
             "hhi": "Herfindahl-Hirschman index over airline passenger shares (0-10000)",
             "mapRoutes": f"Top {MAP_ROUTES_PER_YEAR} undirected routes per year with both endpoints in the public register",
         },

@@ -47,6 +47,7 @@ export const airlineConcentrationRowSchema = z.object({
   year,
   airlines: count,
   top3Share: z.number().min(0).max(1),
+  top: z.array(z.object({ airline: z.string(), share: z.number().min(0).max(1) })).max(3),
   hhi: z.number().min(0).max(10000),
 });
 

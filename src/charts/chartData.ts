@@ -152,6 +152,38 @@ export const top3Series = (dashboard: Dashboard) =>
     hhi: row.hhi,
   }));
 
+/** Display names for the ANAC airline codes that ever ranked among the three largest. */
+const AIRLINE: Record<string, string> = {
+  TAM: 'TAM',
+  GLO: 'Gol',
+  AZU: 'Azul',
+  VRG: 'Varig',
+  VRN: 'Varig (VRG)',
+  RSL: 'Rio Sul',
+  VSP: 'VASP',
+  WEB: 'Webjet',
+};
+
+/** P4 donut: each year split between its three largest airlines and everyone else. */
+export const airlineSlices = (dashboard: Dashboard) =>
+  dashboard.airlineConcentration.flatMap((row) => [
+    ...row.top.map(({ airline, share }, order) => ({
+      year: row.year,
+      code: airline,
+      // TAM trades as LATAM from 2016 on; the ANAC code stays TAM.
+      airline: airline === 'TAM' && row.year >= 2016 ? 'LATAM' : (AIRLINE[airline] ?? airline),
+      share: 100 * share,
+      order,
+    })),
+    {
+      year: row.year,
+      code: 'OUTRAS',
+      airline: 'Demais',
+      share: 100 * (1 - row.top3Share),
+      order: row.top.length,
+    },
+  ]);
+
 /** P5: passengers touching the Northeast per month, in millions. */
 export const monthlySeries = (dashboard: Dashboard) =>
   dashboard.neMonthly.map((row) => ({

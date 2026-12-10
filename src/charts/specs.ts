@@ -80,6 +80,50 @@ const base = (values: object[], year: number, height: number) => ({
   data: { values },
 });
 
+/** Donut of the selected year: one labelled slice per large airline, the rest in grey. */
+export function airlineDonutSpec(values: object[], year: number): TopLevelSpec {
+  // A colour follows the airline across years; the others never share a year with each other.
+  const color = {
+    condition: [
+      { test: "datum.code == 'TAM'", value: THEME.amber },
+      { test: "datum.code == 'GLO'", value: THEME.paper },
+      { test: "datum.code == 'OUTRAS'", value: THEME.g2 },
+    ],
+    value: THEME.cyan,
+  };
+  const theta = { field: 'share', type: 'quantitative', stack: true };
+  const order = { field: 'order' };
+  const tooltip = [
+    { field: 'airline', title: 'Companhia' },
+    { field: 'share', title: 'Parcela (%)', format: '.1f' },
+  ];
+  const label = (dy: number, fontSize: number, text: object) => ({
+    mark: { type: 'text', radius: 155, dy, fontSize, fontWeight: 700 },
+    encoding: { theta, order, color, text },
+  });
+  return {
+    ...base(values, year, 400),
+    autosize: { type: 'fit', contains: 'padding' },
+    transform: [
+      { filter: 'datum.year == year' },
+      { calculate: "format(datum.share, '.1f') + '%'", as: 'label' },
+    ],
+    layer: [
+      {
+        mark: { type: 'arc', innerRadius: 68, outerRadius: 118, stroke: THEME.sign },
+        encoding: { theta, order, color, tooltip },
+      },
+      label(-10, 16, { field: 'airline', type: 'nominal' }),
+      label(12, 22, { field: 'label', type: 'nominal' }),
+      {
+        transform: [{ filter: 'datum.order == 0' }],
+        mark: { type: 'text', fontSize: 30, fontWeight: 800, color: THEME.paper },
+        encoding: { text: { field: 'year', type: 'nominal' } },
+      },
+    ],
+  } as TopLevelSpec;
+}
+
 export function growthSpec(
   values: object[],
   year: number,

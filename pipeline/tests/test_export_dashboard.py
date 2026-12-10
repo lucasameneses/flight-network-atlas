@@ -130,6 +130,9 @@ def test_airline_concentration(exported: Path) -> None:
     assert by_year[2025]["airlines"] == 4
     assert by_year[2025]["top3Share"] == round((600 + 40 + 30) / 690, 4)
     assert by_year[2026]["airlines"] == 1
+    assert [row["share"] for row in by_year[2025]["top"]] == [
+        round(share / 690, 4) for share in (600, 40, 30)
+    ]
     assert by_year[2026]["hhi"] == 10000.0
 
 
