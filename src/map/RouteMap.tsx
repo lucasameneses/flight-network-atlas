@@ -3,6 +3,7 @@ import * as d3 from 'd3';
 import { feature } from 'topojson-client';
 import type { FeatureCollection } from 'geojson';
 import type { GeometryCollection } from 'topojson-specification';
+import { shortName } from '../charts/chartData';
 import { ALL_AIRPORTS } from '../state/explorer';
 import {
   MAP_ROUTE_LIMITS,
@@ -23,20 +24,14 @@ const COLORS = {
   cyan: '#4a9aa5',
   land: '#262626',
 };
-const LABELS: Record<string, string> = {
-  SBGR: 'GUARULHOS',
-  SBRF: 'RECIFE',
-  SBSV: 'SALVADOR',
-  SBFZ: 'FORTALEZA',
-  SBBR: 'BRASÍLIA',
-};
-const shortLabel = (name: string) => (name.split(' - ')[0].split('/').pop() ?? name).toUpperCase();
+const MAIN = new Set(['SBGR', 'SBRF', 'SBSV', 'SBFZ', 'SBBR']); // named on the small map
 const WIDTH = 560;
 const HEIGHT = 560;
 const formatter = new Intl.NumberFormat('pt-BR');
 const radius = d3.scaleSqrt().domain([0, 30_000_000]).range([2, 14]);
 const MAX_ZOOM = 8;
-const LABEL_COUNT = 14; // airports named on the expanded map
+const LABEL_COUNT = 14; // airports named on the expanded map before zooming in
+const ALL_NAMES_ZOOM = 2; // from this zoom on, every airport with room gets its name
 
 type Selected = { airport: string };
 type Sized = Airport & { passengers: number };
@@ -51,11 +46,61 @@ function sizeMarks(
     .selectAll<SVGCircleElement, Sized>('g.nodes circle')
     .attr('r', (d) => radius(d.passengers) / k)
     .attr('stroke-width', (d) => (d.icao === airport ? 3 : 1.5) / k);
-  view
-    .selectAll<SVGTextElement, Sized>('g.labels text')
-    .attr('dx', (d) => (radius(d.passengers) + 5) / k)
-    .attr('dy', 5 / k)
-    .attr('font-size', 15 / k);
+  view.selectAll<SVGTextElement, Sized>('g.labels text').attr('font-size', 15 / k);
+  placeLabels(view.selectAll<SVGTextElement, Sized>('g.labels text').nodes(), k, airport);
+}
+
+type Box = [left: number, top: number, right: number, bottom: number];
+const overlaps = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+
+/**
+ * Names never cover each other: the chosen airport and the main ones are placed first, each
+ * on the first free side of its dot. A name with no room is hidden until the reader zooms in.
+ */
+function placeLabels(texts: SVGTextElement[], k: number, airport: string) {
+  const items = texts.map((node) => ({ node, d: d3.select<SVGTextElement, Sized>(node).datum() }));
+  const rank = (d: Sized) => (d.icao === airport ? 2 : MAIN.has(d.icao) ? 1 : 0);
+  items.sort((a, b) => rank(b.d) - rank(a.d) || b.d.passengers - a.d.passengers);
+  const at = (node: SVGTextElement) => [
+    Number(node.getAttribute('x')),
+    Number(node.getAttribute('y')),
+  ];
+  // The dots of the named airports are obstacles too.
+  const taken: Box[] = items.map(({ node, d }) => {
+    const [x, y] = at(node);
+    const r = radius(d.passengers) / k;
+    return [x - r, y - r, x + r, y + r];
+  });
+  const height = 15 / k;
+  for (const { node, d } of items) {
+    const [x, y] = at(node);
+    if (node.dataset.extra && k < ALL_NAMES_ZOOM && d.icao !== airport) {
+      node.style.display = 'none';
+      continue;
+    }
+    node.style.display = ''; // a hidden text measures zero
+    const width = node.getComputedTextLength();
+    const off = (radius(d.passengers) + 4) / k;
+    // [left, top] of the name: right, left, above, below, then the four corners.
+    const spots = [
+      [x + off, y - height / 2],
+      [x - off - width, y - height / 2],
+      [x - width / 2, y - off - height],
+      [x - width / 2, y + off],
+      [x + off * 0.7, y - off * 0.7 - height],
+      [x + off * 0.7, y + off * 0.7],
+      [x - off * 0.7 - width, y - off * 0.7 - height],
+      [x - off * 0.7 - width, y + off * 0.7],
+    ];
+    const free = spots
+      .map(([left, top]): Box => [left, top, left + width, top + height])
+      .find((box) => !taken.some((other) => overlaps(box, other)));
+    node.style.display = free ? '' : 'none';
+    if (!free) continue;
+    taken.push(free);
+    node.setAttribute('dx', String(free[0] - x));
+    node.setAttribute('dy', String(free[1] + height * 0.82 - y));
+  }
 }
 
 type Props = {
@@ -226,21 +271,21 @@ export function RouteMap({
       .attr('class', 'labels')
       .selectAll('text')
       .data(
-        network.nodes.filter((d) => LABELS[d.icao] || (expanded && topNodes.has(d.icao))),
+        network.nodes.filter((d) => expanded || MAIN.has(d.icao)),
         (d) => (d as (typeof network.nodes)[number]).icao,
       )
       .join('text')
       .attr('x', (d) => point(d)[0])
       .attr('y', (d) => point(d)[1])
-      .attr('dx', (d) => (radius(d.passengers) + 5) / k)
-      .attr('dy', 5 / k)
       .attr('fill', COLORS.paper)
       .attr('font-family', "'Barlow Condensed', 'Arial Narrow', sans-serif")
       .attr('font-weight', 700)
       .attr('font-size', 15 / k)
       .attr('pointer-events', 'none')
-      .text((d) => LABELS[d.icao] ?? shortLabel(d.name));
-  }, [network, projection, states, airport, interactive, expanded, onSelectAirport]);
+      .attr('data-extra', (d) => (MAIN.has(d.icao) || topNodes.has(d.icao) ? null : 'true'))
+      .text((d) => shortName(d.icao, airports).toUpperCase());
+    sizeMarks(view as Parameters<typeof sizeMarks>[0], k, { airport });
+  }, [network, projection, states, airport, airports, interactive, expanded, onSelectAirport]);
 
   return (
     <svg
