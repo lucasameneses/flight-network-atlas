@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChartSlot, QuestionSection } from './components/QuestionSection';
 import { Downloads } from './components/Downloads';
 import { Legend } from './components/Legend';
@@ -41,12 +42,12 @@ import type { Dashboard } from './types/dashboard';
 
 const ROUTE_LEGEND: LegendItem[] = [
   { label: 'Nordeste ↔ São Paulo', color: THEME.amber, shape: 'line' },
-  { label: 'Outra rota do Nordeste', color: THEME.g3, shape: 'line' },
+  { label: 'Outra rota do Nordeste', color: THEME.cyan, shape: 'line' },
   { label: 'Demais rotas', color: THEME.g2, shape: 'line' },
 ];
 const DESTINATION_LEGEND: LegendItem[] = [
   { label: 'Sudeste', color: THEME.amber },
-  { label: 'Nordeste', color: THEME.paper },
+  { label: 'Nordeste', color: THEME.cyan },
   { label: 'Outras regiões', color: THEME.g2 },
 ];
 const HUB_LEGEND: LegendItem[] = [
@@ -121,6 +122,15 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
   });
   const { year, airport } = explorer;
   // The first question screen plays the years once by itself (not under reduced motion).
+  const [mapExpanded, setMapExpanded] = useState(false);
+  useEffect(() => {
+    if (!mapExpanded) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMapExpanded(false);
+    };
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [mapExpanded]);
   const autoplayed = useRef(false);
   const looping = useRef(false);
   const { togglePlay, setYear: restart, firstYear: seriesStart } = explorer;
@@ -217,55 +227,115 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
     [chooseAirport],
   );
   const selectedName = airport === ALL_AIRPORTS ? null : cityName(airport, airportsByIcao);
+  const controlsBar = (
+    <div className="controls" role="group" aria-label="Filtros">
+      <button
+        type="button"
+        className="icon-button"
+        aria-pressed={explorer.playing}
+        aria-label={explorer.playing ? 'Pausar a animação' : 'Reproduzir a animação'}
+        title={explorer.playing ? 'Pausar' : 'Reproduzir'}
+        onClick={byReader(explorer.togglePlay)}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          {explorer.playing ? (
+            <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
+          ) : (
+            <path d="M8 5l11 7-11 7z" />
+          )}
+        </svg>
+      </button>
+      <button
+        type="button"
+        className="icon-button speed"
+        aria-label={`Velocidade da animação: ${explorer.speed}×. Clique para mudar.`}
+        title="Velocidade"
+        onClick={explorer.cycleSpeed}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 6l8 6-8 6zM12 6l8 6-8 6z" />
+        </svg>
+        <span>{explorer.speed}×</span>
+      </button>
+      <label htmlFor="year" className="timeline">
+        <span className="visually-hidden">Ano</span>
+        <span className="timeline-end" aria-hidden="true">
+          {explorer.firstYear}
+        </span>
+        <input
+          id="year"
+          type="range"
+          min={explorer.firstYear}
+          max={explorer.lastYear}
+          step={1}
+          value={year}
+          onChange={(event) => chooseYear(Number(event.target.value))}
+        />
+        <span className="timeline-end" aria-hidden="true">
+          {explorer.lastYear}
+        </span>
+        <output htmlFor="year">{year}</output>
+      </label>
+      <label htmlFor="airport" className="airport">
+        <span className="visually-hidden">Aeroporto</span>
+        <select
+          id="airport"
+          value={airport}
+          onChange={(event) => byReader(setAirport)(event.target.value)}
+        >
+          {airportOptions.map((option) => (
+            <option key={option.icao} value={option.icao}>
+              {option.icao === ALL_AIRPORTS ? 'Todos os aeroportos' : option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {year === headlines.latestYear && <span className="controls-note">{window}</span>}
+    </div>
+  );
+  const mapFrame = (
+    <div className={mapExpanded ? 'map-frame expanded' : 'map-frame'}>
+      {mapExpanded && controlsBar}
+      <div className="map-toolbar">
+        <Legend items={ROUTE_LEGEND} label="Legenda do mapa" />
+        <button
+          type="button"
+          className="icon-button map-expand"
+          aria-pressed={mapExpanded}
+          aria-label={mapExpanded ? 'Sair da tela cheia do mapa' : 'Expandir o mapa'}
+          title={mapExpanded ? 'Fechar (Esc)' : 'Expandir o mapa'}
+          onClick={() => setMapExpanded((open) => !open)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            {mapExpanded ? (
+              <path d="M9 3H7v4H3v2h6zM15 3h2v4h4v2h-6zM9 21H7v-4H3v-2h6zM15 21h2v-4h4v-2h-6z" />
+            ) : (
+              <path d="M3 3h6v2H5v4H3zM21 3v6h-2V5h-4V3zM3 21v-6h2v4h4v2zM21 21h-6v-2h4v-4h2z" />
+            )}
+          </svg>
+        </button>
+      </div>
+      {mapExpanded && (
+        <p className="map-hint">Roda do mouse para aproximar · arraste para mover · Esc fecha</p>
+      )}
+      <RouteMap
+        dashboard={dashboard}
+        year={year}
+        airport={airport}
+        interactive
+        expanded={mapExpanded}
+        onSelectAirport={chooseAirport}
+        label={`Mapa das maiores rotas de ${year}. Clique num aeroporto para filtrar as visões.`}
+      />
+    </div>
+  );
   const busiest = headlines.busiestNeToSaoPaulo;
 
   return (
     <main>
       <SectionDots items={DOTS} />
       <section id="perguntas" className="questions" aria-label="Perguntas">
-        <div className="controls" role="group" aria-label="Filtros">
-          <label htmlFor="year" className="timeline">
-            Ano
-            <span className="timeline-end" aria-hidden="true">
-              {explorer.firstYear}
-            </span>
-            <input
-              id="year"
-              type="range"
-              min={explorer.firstYear}
-              max={explorer.lastYear}
-              step={1}
-              value={year}
-              onChange={(event) => chooseYear(Number(event.target.value))}
-            />
-            <span className="timeline-end" aria-hidden="true">
-              {explorer.lastYear}
-            </span>
-            <output htmlFor="year">{year}</output>
-          </label>
-          <button
-            type="button"
-            aria-pressed={explorer.playing}
-            onClick={byReader(explorer.togglePlay)}
-          >
-            {explorer.playing ? '❚❚ Pausar' : '▶ Animar'}
-          </button>
-          <label htmlFor="airport">
-            Aeroporto
-            <select
-              id="airport"
-              value={airport}
-              onChange={(event) => byReader(setAirport)(event.target.value)}
-            >
-              {airportOptions.map((option) => (
-                <option key={option.icao} value={option.icao}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {year === headlines.latestYear && <span className="controls-note">{window}</span>}
-        </div>
+        {!mapExpanded && controlsBar}
 
         <QuestionSection
           id="p2"
@@ -277,15 +347,7 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
           scope="Mapa: responde ao ano e ao aeroporto. Barras: Nordeste inteiro; clique numa barra para escolher o ano."
         >
           <div className="screen screen-map">
-            <Legend items={ROUTE_LEGEND} label="Legenda do mapa" />
-            <RouteMap
-              dashboard={dashboard}
-              year={year}
-              airport={airport}
-              interactive
-              onSelectAirport={chooseAirport}
-              label={`Mapa das maiores rotas de ${year}. Clique num aeroporto para filtrar as visões.`}
-            />
+            {mapExpanded ? createPortal(mapFrame, document.body) : mapFrame}
           </div>
           <div className="screen">
             <Legend items={DESTINATION_LEGEND} label="Legenda das barras" />

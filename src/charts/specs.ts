@@ -9,6 +9,7 @@ export const THEME = {
   g1: '#2e2e2e',
   g2: '#6b6b6b',
   g3: '#9a9a9a',
+  cyan: '#4a9aa5',
 };
 const FONT = "Barlow, 'Helvetica Neue', Arial, sans-serif";
 const SIGN_FONT = "'Barlow Condensed', 'Arial Narrow', sans-serif";
@@ -158,7 +159,7 @@ export function destinationSpec(
         type: 'nominal',
         scale: {
           domain: ['Sudeste', 'Nordeste', 'Outras'],
-          range: [THEME.amber, THEME.paper, THEME.g2],
+          range: [THEME.amber, THEME.cyan, THEME.g2],
         },
       },
       order: { field: 'group', sort: 'descending' },
@@ -370,7 +371,7 @@ export function routesSpec(values: object[], year: number): TopLevelSpec {
   const color = {
     condition: [
       { test: 'datum.tier == 2', value: THEME.amber },
-      { test: 'datum.tier == 1', value: THEME.g3 },
+      { test: 'datum.tier == 1', value: THEME.cyan },
     ],
     value: THEME.g2,
   };

@@ -64,14 +64,21 @@ export const MAP_ROUTE_LIMITS: Record<RouteTier, number> = { 2: 20, 1: 14, 0: 10
  * The routes worth drawing: the largest of each tier (the answer, yellow, first), plus every
  * route of the selected airport so choosing one never shows an empty map. Order is kept.
  */
-export function visibleRoutes(routes: MapRoute[], airport: string | null): MapRoute[] {
+/** Limits for the expanded map, where the reader wants detail. */
+export const MAP_ROUTE_LIMITS_EXPANDED: Record<RouteTier, number> = { 2: 40, 1: 40, 0: 40 };
+
+export function visibleRoutes(
+  routes: MapRoute[],
+  airport: string | null,
+  limits: Record<RouteTier, number> = MAP_ROUTE_LIMITS,
+): MapRoute[] {
   const ranked = new Map<RouteTier, MapRoute[]>();
   for (const route of routes) ranked.set(route.tier, [...(ranked.get(route.tier) ?? []), route]);
   const keep = new Set<MapRoute>();
   for (const [tier, list] of ranked)
     [...list]
       .sort((x, y) => y.passengers - x.passengers)
-      .slice(0, MAP_ROUTE_LIMITS[tier])
+      .slice(0, limits[tier])
       .forEach((route) => keep.add(route));
   return routes.filter((route) => keep.has(route) || (airport !== null && touches(route, airport)));
 }

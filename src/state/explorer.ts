@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useReducer } from 'react';
+import { useCallback, useEffect, useReducer, useState } from 'react';
 
 export const ALL_AIRPORTS = 'ALL';
 export const PLAY_STEP_MS = 1600;
+/** Playback speeds the reader can cycle through; 1 is PLAY_STEP_MS per year. */
+export const PLAY_SPEEDS = [0.5, 1, 2] as const;
 
 export type ExplorerState = {
   year: number;
@@ -48,11 +50,17 @@ export function useExplorer(initial: { year: number; firstYear: number; lastYear
     airport: ALL_AIRPORTS,
     playing: false,
   });
+  const [speedIndex, setSpeedIndex] = useState(1);
+  const speed = PLAY_SPEEDS[speedIndex];
   useEffect(() => {
     if (!state.playing) return;
-    const timer = window.setInterval(() => dispatch({ type: 'tick' }), PLAY_STEP_MS);
+    const timer = window.setInterval(() => dispatch({ type: 'tick' }), PLAY_STEP_MS / speed);
     return () => window.clearInterval(timer);
-  }, [state.playing]);
+  }, [state.playing, speed]);
+  const cycleSpeed = useCallback(
+    () => setSpeedIndex((index) => (index + 1) % PLAY_SPEEDS.length),
+    [],
+  );
   const setYear = useCallback((year: number) => dispatch({ type: 'setYear', year }), []);
   const setAirport = useCallback(
     (airport: string) => dispatch({ type: 'setAirport', airport }),
@@ -65,5 +73,5 @@ export function useExplorer(initial: { year: number; firstYear: number; lastYear
     [state.airport],
   );
   const togglePlay = useCallback(() => dispatch({ type: 'togglePlay' }), []);
-  return { ...state, setYear, setAirport, toggleAirport, togglePlay };
+  return { ...state, speed, cycleSpeed, setYear, setAirport, toggleAirport, togglePlay };
 }
