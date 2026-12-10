@@ -14,7 +14,6 @@ Download dates, checksums and actual row counts should be recorded in the ETL PR
 - Vega-Lite: https://vega.github.io/vega-lite/
 - Vega-Embed: https://vega.github.io/vega-embed/
 - DuckDB CSV: https://duckdb.org/docs/stable/data/csv/overview
-- Claude Code project memory: https://code.claude.com/docs/en/memory
 - GitHub Actions: https://docs.github.com/en/actions
 
 ## Research methods (from team proposal)

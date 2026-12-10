@@ -374,14 +374,6 @@ html {
   font-variant-numeric: tabular-nums;
 }
 
-.question-scope {
-  margin: 0;
-  color: var(--g3);
-  font-size: 0.85rem;
-  line-height: 1.35;
-  letter-spacing: 0.02em;
-}
-
 .question-how {
   display: grid;
   gap: 0.25rem;
@@ -430,7 +422,7 @@ html {
   border: 2px dashed var(--g1);
 }
 
-/* legends and alternative tables: nothing depends on color alone */
+/* legends: nothing depends on color alone */
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -481,98 +473,9 @@ html {
   overflow-x: auto;
 }
 
-.data-table summary {
-  cursor: pointer;
-  color: var(--g3);
-  font-family: var(--font-sign);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.data-table summary:hover {
-  color: var(--paper);
-}
-
-.data-table table {
-  margin-top: 0.8rem;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.data-table caption {
-  padding-bottom: 0.5rem;
-  color: var(--g3);
-  text-align: left;
-}
-
-.data-table th,
-.data-table td {
-  padding: 0.3rem 0.9rem 0.3rem 0;
-  border-bottom: 1px solid var(--g1);
-  text-align: right;
-  white-space: nowrap;
-}
-
-.data-table th:first-child {
-  text-align: left;
-}
-
-.data-table thead th {
-  color: var(--g3);
-  font-weight: 600;
-}
-
-/* downloads and footer */
-.downloads {
-  display: grid;
-  gap: 1.5rem;
-  padding-top: 3.5rem;
-}
-
-.download-card {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem 2rem;
-  padding-block: 1.5rem;
-  border-top: 2px solid var(--amber);
-  border-bottom: 1px solid var(--g1);
-}
-
-.download-text {
-  display: grid;
-  gap: 0.6rem;
-  max-width: 68ch;
-  min-width: 0;
-}
-
-.download-button {
-  padding: 0.7rem 1.2rem;
-  font-size: 1.25rem;
-}
-
-.download-note a {
-  color: var(--paper);
-}
-
-.download-note {
-  max-width: 68ch;
-  color: var(--g3);
-  font-size: 0.9rem;
-}
-
-.status {
-  padding-block: 1rem;
-  color: var(--g3);
-}
-
-.status-error {
-  color: var(--paper);
-  border-left: 4px solid var(--amber);
-  padding-left: 1rem;
+/* footer */
+.footnote a {
+  color: inherit;
 }
 
 .footnote {

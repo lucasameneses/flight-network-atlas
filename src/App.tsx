@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChartSlot, QuestionSection } from './components/QuestionSection';
-import { Downloads } from './components/Downloads';
 import { Legend } from './components/Legend';
 import { SectionDots } from './components/SectionDots';
 import type { LegendItem } from './components/Legend';
@@ -86,7 +85,9 @@ export default function App() {
           <p className="caption">ANAC · voos domésticos · 2000–2026</p>
           <nav className="hero-nav" aria-label="Seções">
             <DirectionSign href="#perguntas">↓ Perguntas</DirectionSign>
-            <DirectionSign href="#dados">Baixar os dados →</DirectionSign>
+            <DirectionSign href="https://www.anac.gov.br/acesso-a-informacao/dados-abertos/areas-de-atuacao/voos-e-operacoes-aereas/dados-estatisticos-do-transporte-aereo">
+              Dados da ANAC ↗
+            </DirectionSign>
           </nav>
         </div>
         <div className="hero-map">
@@ -134,6 +135,9 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
   const autoplayed = useRef(false);
   const looping = useRef(false);
   const { togglePlay, setYear: restart, firstYear: seriesStart } = explorer;
+  const playingRef = useRef(false);
+  playingRef.current = explorer.playing;
+  const [mapInView, setMapInView] = useState(false);
   useEffect(() => {
     const first = document.getElementById('p2');
     if (!first || globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -148,20 +152,38 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
       { threshold: 0.35 },
     );
     observer.observe(first);
-    return () => observer.disconnect();
+    const presence = new IntersectionObserver(([entry]) => setMapInView(entry.isIntersecting));
+    presence.observe(first);
+    return () => {
+      observer.disconnect();
+      presence.disconnect();
+    };
   }, [togglePlay, restart, seriesStart]);
+
+  // The automatic loop only runs while the first question is on screen.
+  const heldByScroll = useRef(false);
+  useEffect(() => {
+    if (!looping.current) return;
+    if (!mapInView && playingRef.current) {
+      heldByScroll.current = true;
+      togglePlay();
+    } else if (mapInView && heldByScroll.current) {
+      heldByScroll.current = false;
+      if (!playingRef.current) togglePlay();
+    }
+  }, [mapInView, togglePlay]);
 
   // Once the years have played to the end, they start again, until the reader takes over.
   const { playing, year: shownYear, lastYear: seriesEnd } = explorer;
   useEffect(() => {
-    if (!looping.current || playing || shownYear < seriesEnd) return;
+    if (!looping.current || !mapInView || playing || shownYear < seriesEnd) return;
     const timer = setTimeout(() => {
       if (!looping.current) return;
       restart(seriesStart);
       togglePlay();
     }, 4000);
     return () => clearTimeout(timer);
-  }, [playing, shownYear, seriesEnd, seriesStart, restart, togglePlay]);
+  }, [mapInView, playing, shownYear, seriesEnd, seriesStart, restart, togglePlay]);
   const airportOptions = useMemo(() => {
     if (AIRPORT_OPTIONS.some((option) => option.icao === airport)) return AIRPORT_OPTIONS;
     const picked = dashboard.airports.find((item) => item.icao === airport);
@@ -343,8 +365,7 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
           question="Para onde vai quem embarca no Nordeste?"
           figure={southeast === null ? '—' : formatPercent(southeast)}
           figureCaption={`desce no Sudeste · ${year}`}
-          howTo="No mapa, as linhas amarelas ligam o Nordeste a São Paulo. Clique num aeroporto para filtrar e use a linha do tempo para ver a rede mudar. Nas barras, cada ano soma 100% dos passageiros que embarcam no Nordeste."
-          scope="Mapa: responde ao ano e ao aeroporto. Barras: Nordeste inteiro; clique numa barra para escolher o ano."
+          howTo="Amarelo liga o Nordeste a São Paulo; clique num aeroporto ou numa barra para filtrar."
         >
           <div className="screen screen-map">
             {mapExpanded ? createPortal(mapFrame, document.body) : mapFrame}
@@ -365,8 +386,7 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
           question="Mais rotas ou aviões mais cheios?"
           figure={formatMultiplier(headlines.passengerGrowth)}
           figureCaption={`passageiros · rotas semanais ${Math.round(headlines.weeklyRoutesIndex)}`}
-          howTo="Cada linha é um índice em que o primeiro ano vale 100. Se a de passageiros sobe e a de rotas fica reta, voamos mais pelas mesmas ligações."
-          scope="Dados do Brasil inteiro. O ano fica marcado; o aeroporto não muda este gráfico."
+          howTo="No Brasil, com o primeiro ano valendo 100, compare passageiros e rotas."
         >
           <div className="screen">
             <VegaChart
@@ -386,8 +406,7 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
               ? 'embarques nas capitais'
               : `Fortaleza ${formatSigned(headlines.fortalezaChange)} desde 2019`
           }
-          howTo="No primeiro gráfico, as linhas mostram os embarques por ano. No segundo, as barras mostram a variação desde 2019: para a esquerda, o aeroporto perdeu passageiros."
-          scope="Embarques nos aeroportos do Nordeste. O aeroporto escolhido fica em destaque; clique numa barra para escolher."
+          howTo="Linhas mostram embarques; barras, a variação desde 2019 (clique para destacar)."
         >
           <div className="screen">
             <Legend items={HUB_LEGEND} label="Legenda das linhas" />
@@ -416,8 +435,7 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
           question="Quantas companhias decidem a malha?"
           figure="3"
           figureCaption={`fazem ${formatPercent(headlines.top3Share, 1)}`}
-          howTo="Cada barra é um ano. Quanto mais cheia, maior a parcela dos passageiros que voam nas três maiores companhias."
-          scope="Dados do Brasil inteiro. O ano fica marcado; o aeroporto não muda este gráfico."
+          howTo="Quanto mais cheia a barra, mais passageiros do Brasil nas três maiores companhias."
         >
           <div className="screen">
             <VegaChart
@@ -434,8 +452,7 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
           question="Quando o Nordeste voa?"
           figure={headlines.peakMonths.map(monthLabel).join(' · ')}
           figureCaption="meses de pico, todo ano"
-          howTo="Cada linha é um ano e cada coluna, um mês. Quanto mais amarelo, mais passageiros. Clique numa linha para escolher o ano."
-          scope="Dados do Nordeste inteiro. O ano fica marcado; o aeroporto não muda este gráfico."
+          howTo="Quanto mais amarelo o mês, mais passageiros no Nordeste; clique para escolher o ano."
         >
           <div className="screen">
             <VegaChart
@@ -460,8 +477,7 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
               ? `ocupação · +${new Intl.NumberFormat('pt-BR').format(Math.floor(busiest.minStageKm / 100) * 100)} km`
               : 'ocupação × distância'
           }
-          howTo="Cada barra é uma das maiores rotas do ano, da mais longa para a mais curta. O tamanho da barra é a ocupação dos assentos. Em amarelo, as rotas entre o Nordeste e São Paulo."
-          scope="As maiores rotas do ano. O aeroporto escolhido destaca as rotas dele."
+          howTo="Rotas da mais longa à mais curta; a barra mostra a ocupação dos assentos."
         >
           <div className="screen">
             <Legend
@@ -477,12 +493,13 @@ function Explorer({ dashboard }: { dashboard: Dashboard }) {
         </QuestionSection>
       </section>
 
-      <Downloads index={dashboard.index} />
-
       <footer className="footnote">
-        Fonte: ANAC, Dados Estatísticos do Transporte Aéreo (voos domésticos regulares, 2000 a{' '}
-        {headlines.latestYear}; {headlines.latestYear} só {window}), Aeródromos Públicos e IBGE.
-        Passageiros pagos + grátis por etapa de voo.
+        Fonte:{' '}
+        <a href="https://www.anac.gov.br/acesso-a-informacao/dados-abertos/areas-de-atuacao/voos-e-operacoes-aereas/dados-estatisticos-do-transporte-aereo">
+          ANAC, Dados Estatísticos do Transporte Aéreo
+        </a>{' '}
+        (voos domésticos regulares, 2000 a {headlines.latestYear}; {headlines.latestYear} só{' '}
+        {window}), Aeródromos Públicos e IBGE. Passageiros pagos + grátis por etapa de voo.
       </footer>
     </main>
   );

@@ -1,19 +1,21 @@
 """Offline integration tests for the robust download pipeline. No public network needed."""
 from __future__ import annotations
 
-import http.server
 import gzip
+import http.server
 import importlib.util
 import json
 import tempfile
 import threading
 import unittest
 from pathlib import Path
+from typing import ClassVar
 
 SCRIPT = Path(__file__).resolve().parent.parent / "download_all_data.py"
 spec = importlib.util.spec_from_file_location("download_all_data", SCRIPT)
 module = importlib.util.module_from_spec(spec)
 import sys
+
 sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 
@@ -23,7 +25,7 @@ def vra_csv() -> bytes:
         "Sigla ICAO Empresa Aérea;Sigla ICAO Aeroporto Origem;Sigla ICAO Aeroporto Destino;"
         "Partida Prevista;Partida Real;Situação Voo\n"
         "TAM;SBFZ;SBGR;2025-01-01 14:00;2025-01-01 14:12;REALIZADO\n"
-    ).encode("utf-8")
+    ).encode()
 
 
 def statistics_csv() -> bytes:
@@ -32,7 +34,7 @@ def statistics_csv() -> bytes:
 
 
 def aerodromes_csv() -> bytes:
-    return ("Código OACI;Nome;Latitude;Longitude;UF\nSBFZ;Pinto Martins;-3.77;-38.53;CE\n").encode("utf-8")
+    return ("Código OACI;Nome;Latitude;Longitude;UF\nSBFZ;Pinto Martins;-3.77;-38.53;CE\n").encode()
 
 
 def ibge_json() -> bytes:
@@ -40,8 +42,8 @@ def ibge_json() -> bytes:
 
 
 class LocalHandler(http.server.BaseHTTPRequestHandler):
-    routes = {}
-    requests = []
+    routes: ClassVar[dict] = {}
+    requests: ClassVar[list] = []
     def do_GET(self):
         self.requests.append((self.path, dict(self.headers)))
         content = self.routes.get(self.path, vra_csv())
@@ -253,8 +255,11 @@ class DownloaderTests(unittest.TestCase):
             dataset = module.Dataset("vra", self.base + "/vra", "anac/vra/2025/sample.csv")
             stderr = StringIO()
             stdout = StringIO()
-            with patch.object(module, "files_to_download", return_value=[dataset]):
-                with redirect_stderr(stderr), redirect_stdout(stdout):
+            with (
+                patch.object(module, "files_to_download", return_value=[dataset]),
+                redirect_stderr(stderr),
+                redirect_stdout(stdout),
+            ):
                     exit_code = module.run([
                         "--raw-dir", str(Path(td) / "raw"),
                         "--workers", "1", "--retries", "1",
@@ -294,7 +299,7 @@ class DownloaderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "untrusted.csv"
             d = module.Dataset("vra", self.base + "/vra", "untrusted.csv")
-            part, meta = module.part_paths(path)
+            part, _meta = module.part_paths(path)
             part.write_bytes(b"SOME OLD DATA")
             result = module.get_url(d, path, 1, 3, False)
             self.assertEqual(result["status"], "downloaded")

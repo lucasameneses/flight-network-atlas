@@ -8,8 +8,6 @@ type Props = {
   figureCaption: string;
   /** One or two sentences on how to read the figure, read before the chart. */
   howTo: string;
-  /** What the filters change here, and what they do not (the data's own scope). */
-  scope: string;
   children: ReactNode;
 };
 
@@ -21,7 +19,6 @@ export function QuestionSection({
   figure,
   figureCaption,
   howTo,
-  scope,
   children,
 }: Props) {
   return (
@@ -37,7 +34,6 @@ export function QuestionSection({
           <span className="caption">Como ler</span>
           {howTo}
         </p>
-        <p className="question-scope">{scope}</p>
       </header>
       <div className="question-visual">{children}</div>
     </article>

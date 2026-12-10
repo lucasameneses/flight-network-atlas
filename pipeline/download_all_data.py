@@ -23,12 +23,13 @@ import unicodedata
 import urllib.error
 import urllib.request
 import zlib
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import asdict, dataclass, replace
-from datetime import datetime, timezone
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 VRA_BASE = "https://siros.anac.gov.br/siros/registros/diversos/vra"
 STATISTICS_URL = (
@@ -146,7 +147,7 @@ class PermanentDownloadError(RuntimeError):
 
 
 def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def atomic_json(path: Path, payload: dict[str, Any]) -> None:
@@ -384,7 +385,7 @@ def retry_after(headers: Any) -> float | None:
         return min(float(value), 120)
     try:
         dt = parsedate_to_datetime(value)
-        return max(0.0, min((dt - datetime.now(timezone.utc)).total_seconds(), 120))
+        return max(0.0, min((dt - datetime.now(UTC)).total_seconds(), 120))
     except (TypeError, ValueError, OverflowError):
         return None
 
@@ -419,7 +420,7 @@ def part_paths(path: Path) -> tuple[Path, Path]:
 def describe_http_error(exc: urllib.error.HTTPError) -> str:
     try:
         preview = exc.read(180).decode("utf-8", errors="replace").replace("\n", " ")
-    except Exception:
+    except Exception:  # noqa: BLE001 - the preview is optional detail of another error
         preview = ""
     return (
         f"HTTP {exc.code} {exc.reason}; Content-Type={exc.headers.get('Content-Type')!r}; "
@@ -487,9 +488,12 @@ def download_once(
                     # This does NOT count local files skipped by validation.
                     on_bytes(len(chunk))
         expected_response_length = resp.headers.get("Content-Length")
-        if expected_response_length and expected_response_length.isdigit():
-            if transferred != int(expected_response_length):
-                raise OSError(f"Truncated HTTP body: {transferred:,}/{int(expected_response_length):,} bytes")
+        if (
+            expected_response_length
+            and expected_response_length.isdigit()
+            and transferred != int(expected_response_length)
+        ):
+            raise OSError(f"Truncated HTTP body: {transferred:,}/{int(expected_response_length):,} bytes")
         meta["bytesTransferred"] = transferred
     # The IBGE API may send a gzip-compressed TopoJSON body even when it
     # advertises application/json and the client asked for identity encoding.
@@ -692,7 +696,7 @@ def run(argv: list[str] | None = None) -> int:
                     d = futures[future]
                     try:
                         result = future.result()
-                    except Exception as exc:
+                    except Exception as exc:  # noqa: BLE001 - one download must not stop the rest
                         result = {
                             "status": "failed", "path": str(args.raw_dir / d.path),
                             "url": d.url, "error": f"Unhandled {type(exc).__name__}: {exc}",

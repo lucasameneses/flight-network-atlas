@@ -79,11 +79,5 @@ build/
 .DS_Store
 Thumbs.db
 
-# ------------------------------------------------------------
-# Claude Code
-# ------------------------------------------------------------
-
-# Personal instructions should not be committed.
-CLAUDE.local.md
-
-# Project-level CLAUDE.md and .claude/ remain versioned.
+# Local download bundle written by the pipeline
+public/data/download/
