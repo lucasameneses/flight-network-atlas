@@ -164,7 +164,8 @@ export function RouteMap({
   useEffect(() => {
     if (!expanded || !svgRef.current) return;
     const svg = d3.select(svgRef.current);
-    const view = svg.select<SVGGElement>('g.view');
+    // Looked up on each use: in the production build this effect runs before the first draw.
+    const currentView = () => svg.select<SVGGElement>('g.view');
     const zoom = d3
       .zoom<SVGSVGElement, unknown>()
       .scaleExtent([1, MAX_ZOOM])
@@ -173,6 +174,7 @@ export function RouteMap({
         [WIDTH, HEIGHT],
       ])
       .on('zoom', (event: d3.D3ZoomEvent<SVGSVGElement, unknown>) => {
+        const view = currentView();
         view.attr('transform', event.transform.toString());
         zoomK.current = event.transform.k;
         sizeMarks(view, event.transform.k, { airport: airportRef.current });
@@ -180,7 +182,7 @@ export function RouteMap({
     svg.call(zoom);
     return () => {
       svg.on('.zoom', null);
-      view.attr('transform', null);
+      currentView().attr('transform', null);
       zoomK.current = 1;
     };
   }, [expanded]);
